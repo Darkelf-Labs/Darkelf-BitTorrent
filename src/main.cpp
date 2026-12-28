@@ -897,7 +897,7 @@ class Window final : public QMainWindow {
         else addLink(url);
     }
     void fillProviders() {
-        const QSignalBlocker blocker(scope);auto current=scope->currentData().toString();scope->clear();scope->addItem("All imported torrent providers","external");scope->addItem("Linux distributions","linux");scope->addItem("RSS feeds only","rss");
+        const QSignalBlocker blocker(scope);auto current=scope->currentData().toString();scope->clear();scope->addItem("All imported torrent providers","external");scope->addItem("Linux Distributions","linux");scope->addItem("RSS feeds only","rss");
         for(const auto &feed:rssFeeds)scope->addItem(feedLabel(feed),"feed:"+feed);
         providers->setRowCount(0);
         for(int i=0;i<catalogs.size();++i){
@@ -908,7 +908,7 @@ class Window final : public QMainWindow {
             if(pluginReady(p))scope->addItem(QFileInfo(p).baseName(),"plugin:"+p);
             int row=providers->rowCount();providers->insertRow(row);put(providers,row,0,QFileInfo(p).baseName());put(providers,row,1,"External Python");put(providers,row,2,p);put(providers,row,3,!isManagedPlugin(p)?"Needs local copy":disabledPlugins.contains(p)?"Disabled":cooldown.value(p)>QDateTime::currentSecsSinceEpoch()?providerIssue.value(p,"Cooling down"):"Enabled");
         }
-        for(const auto &p:QList<Provider>{{"Gutenberg / Gutendex","https://gutendex.com/books/","Books and comics"},{"Internet Archive","https://archive.org/advancedsearch.php","Books and comics"},{"Wikimedia Commons","https://commons.wikimedia.org/w/api.php","Books / Video"},{"arXiv PDF","https://export.arxiv.org/api/query","PDF documents"},{"Europe PMC PDF","https://www.ebi.ac.uk/europepmc/webservices/rest/search","PDF documents"},{"YouTube Data API","https://youtube.googleapis.com/youtube/v3/search","Video and YouTube"}}){
+        for(const auto &p:QList<Provider>{{"Gutenberg / Gutendex","https://gutendex.com/books/","Books and Comics"},{"Internet Archive","https://archive.org/advancedsearch.php","Books and Comics"},{"Wikimedia Commons","https://commons.wikimedia.org/w/api.php","Books / Video"},{"arXiv PDF","https://export.arxiv.org/api/query","PDF Documents"},{"Europe PMC PDF","https://www.ebi.ac.uk/europepmc/webservices/rest/search","PDF Documents"},{"YouTube Data API","https://youtube.googleapis.com/youtube/v3/search","Video and YouTube"}}){
             int row=providers->rowCount();providers->insertRow(row);put(providers,row,0,p.name);put(providers,row,1,"Native C++");put(providers,row,2,p.endpoint);put(providers,row,3,p.name=="YouTube Data API"?"API key":"Built in");
         }
         for(const auto &feed:rssFeeds){
@@ -1173,11 +1173,11 @@ class Window final : public QMainWindow {
         nav->setUniformItemSizes(true);nav->setSpacing(1);
         using NI=darkelf::NavIcon;
         const QList<QPair<QString,NI>> links{
-            {"Transfers",NI::Transfer},{"Torrent search",NI::Search},{"Offline Wikipedia",NI::Globe},
-            {"Linux distributions",NI::Disc},{"Direct downloads",NI::Download},{"Search providers",NI::Providers},
-            {"Settings",NI::Settings},{"Execution log",NI::Log},{"RSS feeds",NI::Rss},
-            {"Books and comics",NI::Books},{"PDF documents",NI::Pdf},{"Video and YouTube",NI::Video},
-            {"Create torrent",NI::Create},{"OSINT research",NI::Osint}};
+            {"Transfers",NI::Transfer},{"Torrent Search",NI::Search},{"Offline Wikipedia",NI::Globe},
+            {"Linux Distributions",NI::Disc},{"Direct Downloads",NI::Download},{"Search Providers",NI::Providers},
+            {"Settings",NI::Settings},{"Execution Log",NI::Log},{"RSS Feeds",NI::Rss},
+            {"Books and Comics",NI::Books},{"PDF Documents",NI::Pdf},{"Video and YouTube",NI::Video},
+            {"Create Torrent",NI::Create},{"OSINT Research",NI::Osint}};
         for(const auto &entry:links){
             auto *item=new QListWidgetItem(darkelf::navIcon(entry.second),entry.first,nav);
             item->setToolTip(entry.first);
@@ -1189,10 +1189,10 @@ class Window final : public QMainWindow {
         auto *actions=new QHBoxLayout;v->addLayout(actions);
         button("＋  Add torrent",actions,[this]{addFile();},true);
 
-        button("Resume",actions,[this]{pause(false);});button("Pause",actions,[this]{pause(true);});button("Remove from queue",actions,[this]{remove();})->setToolTip("Downloaded files are kept.");button("Create torrent",actions,[this]{nav->setCurrentRow(12);});actions->addStretch();
+        button("Resume",actions,[this]{pause(false);});button("Pause",actions,[this]{pause(true);});button("Remove from queue",actions,[this]{remove();})->setToolTip("Downloaded files are kept.");button("Create Torrent",actions,[this]{nav->setCurrentRow(12);});actions->addStretch();
         auto *linkRow=new QHBoxLayout;auto *linkInput=new QLineEdit;linkInput->setPlaceholderText("Magnet or HTTPS torrent metadata URL");linkRow->addWidget(linkInput,1);button("Add link",linkRow,[this,linkInput]{addLink(linkInput->text());},true);v->addLayout(linkRow);
         queue=table({"Name","Status","Progress","Size","Down","Up","Peers","ETA","Location"});v->addWidget(queue,1);
-        searchHeading=page("Torrent search",&v)->findChild<QLabel*>("heading");
+        searchHeading=page("Torrent Search",&v)->findChild<QLabel*>("heading");
         auto *row=new QHBoxLayout;term=new QLineEdit;term->setPlaceholderText("Search for files or archives");row->addWidget(term,1);searchButton=button("Search",row,[this]{search();},true);v->addLayout(row);
         row=new QHBoxLayout;scope=new QComboBox;row->addWidget(scope,1);category=new QComboBox;
         for(const QString &c:QStringList{"all","anime","books","games","movies","music","pictures","software","tv"})category->addItem(c=="all"?"All categories":c,c);row->addWidget(category);button("Manage providers",row,[this]{nav->setCurrentRow(5);});v->addLayout(row);
@@ -1213,7 +1213,7 @@ class Window final : public QMainWindow {
         // These two destinations use the same search engine but select dedicated catalogues.
         connect(scope,&QComboBox::currentIndexChanged,this,[this](int){
             const auto key=scope->currentData().toString();
-            searchHeading->setText(key=="0"?"Offline Wikipedia / ZIM":key=="linux"?"Linux distributions":key=="rss"||key.startsWith("feed:")?"RSS search":"Torrent search");
+            searchHeading->setText(key=="0"?"Offline Wikipedia / ZIM":key=="linux"?"Linux Distributions":key=="rss"||key.startsWith("feed:")?"RSS search":"Torrent Search");
             if(active)stopSearch();
             seen.clear();results->setRowCount(0);searchStatus->setText("Enter a search term or * to browse a catalogue.");
         });
@@ -1223,11 +1223,11 @@ class Window final : public QMainWindow {
         button("Search ZIM archives",row,[this,zimTerm]{nav->setCurrentRow(1);if(active)stopSearch();scope->setCurrentIndex(scope->findData("0"));term->setText(zimTerm->text().trimmed().isEmpty()?"*":zimTerm->text());search();},true);v->addLayout(row);
         auto *wiki=new QLineEdit;wiki->setPlaceholderText("Wikipedia article title (English)");v->addWidget(wiki);
         row=new QHBoxLayout;button("Open article for PDF export",row,[wiki]{QUrl u("https://en.wikipedia.org/wiki/");u.setPath("/wiki/"+wiki->text().trimmed().replace(' ','_'));QDesktopServices::openUrl(u);});row->addStretch();v->addLayout(row);v->addStretch();
-        page("Linux distributions",&v);hint=new QLabel("Official Ubuntu and Debian torrent catalogues. Filter by architecture in Search.");hint->setWordWrap(true);v->addWidget(hint);
+        page("Linux Distributions",&v);hint=new QLabel("Official Ubuntu and Debian torrent catalogues. Filter by architecture in Search.");hint->setWordWrap(true);v->addWidget(hint);
         row=new QHBoxLayout;button("Browse Linux torrents",row,[this]{nav->setCurrentRow(1);if(active)stopSearch();scope->setCurrentIndex(scope->findData("linux"));term->setText("*");search();},true);row->addStretch();v->addLayout(row);v->addStretch();
-        page("Direct downloads",&v);row=new QHBoxLayout;directUrl=new QLineEdit;directUrl->setPlaceholderText("HTTPS file URL (ZIM, PDF, EPUB, comics, video)");row->addWidget(directUrl,1);button("Save file",row,[this]{download(QUrl(directUrl->text().trimmed(),QUrl::StrictMode));},true);v->addLayout(row);
+        page("Direct Downloads",&v);row=new QHBoxLayout;directUrl=new QLineEdit;directUrl->setPlaceholderText("HTTPS file URL (ZIM, PDF, EPUB, comics, video)");row->addWidget(directUrl,1);button("Save file",row,[this]{download(QUrl(directUrl->text().trimmed(),QUrl::StrictMode));},true);v->addLayout(row);
         directStatus=new QLabel("Downloads save automatically to the destination in Settings.");v->addWidget(directStatus);jobs=table({"File","Status","Progress","Destination","Speed","ETA"});v->addWidget(jobs,1);
-        page("Search providers",&v);providers=table({"Provider","Implementation","Source","Status"});v->addWidget(providers,1);
+        page("Search Providers",&v);providers=table({"Provider","Implementation","Source","Status"});v->addWidget(providers,1);
         providerStatus=new QLabel("External providers run from local app storage. For an old Desktop provider, enter its path explicitly or retry the local copy.");providerStatus->setWordWrap(true);v->addWidget(providerStatus);
         auto *pluginPath=new QLineEdit;pluginPath->setPlaceholderText("Optional existing plugin directory or .py file");v->addWidget(pluginPath);
         auto *trust=new QCheckBox("I trust the local Python plugins (they run with my account permissions).");v->addWidget(trust);
@@ -1292,11 +1292,11 @@ class Window final : public QMainWindow {
         });
         auto *privacyNote=new QLabel("Execution logs are memory-only and cleared on exit. Transfer queue and preferences remain saved.");
         privacyNote->setWordWrap(true);form->addRow(privacyNote);
-        v->addStretch();page("Execution log",&v);
+        v->addStretch();page("Execution Log",&v);
         row=new QHBoxLayout;auto *sessionNotice=new QLabel("Session only · automatically cleared on exit");row->addWidget(sessionNotice,1);
         button("Clear log",row,[this]{logView->clear();statusBar()->clearMessage();});v->addLayout(row);
         logView=new QTextEdit;logView->setReadOnly(true);logView->document()->setMaximumBlockCount(1000);v->addWidget(logView,1);
-        page("RSS feeds",&v);
+        page("RSS Feeds",&v);
         rssTabs=new QTabWidget;v->addWidget(rssTabs,1);
         auto *discover=new QWidget;auto *dv=new QVBoxLayout(discover);dv->setContentsMargins(12,12,12,12);dv->setSpacing(10);
         rssTabs->addTab(discover,"Discover feeds");
@@ -1350,19 +1350,19 @@ class Window final : public QMainWindow {
         connect(rssScope,&QComboBox::currentIndexChanged,this,[this,savePreview](int){if(active&&rssMode)stopSearch();rssArticles->setRowCount(0);rssStatus->setText("Search or refresh this feed to load articles.");auto url=rssScope->currentData().toString();savePreview->setEnabled(!url.isEmpty()&&!rssFeeds.contains(url));});
         connect(rssTabs,&QTabWidget::currentChanged,this,[this,savePreview](int){auto url=rssScope->currentData().toString();savePreview->setEnabled(!url.isEmpty()&&!rssFeeds.contains(url));});
         refreshFeedList();selection();savedSelection();articleSelection();savePreview->setEnabled(false);
-        page("Books and comics",&v);mediaPage(v,booksPanel,false);
-        page("PDF documents",&v);mediaPage(v,pdfPanel,false,true);
+        page("Books and Comics",&v);mediaPage(v,booksPanel,false);
+        page("PDF Documents",&v);mediaPage(v,pdfPanel,false,true);
         page("Video and YouTube",&v);mediaPage(v,videoPanel,true);
-        page("Create torrent",&v);auto *creationForm=new QFormLayout;v->addLayout(creationForm);
+        page("Create Torrent",&v);auto *creationForm=new QFormLayout;v->addLayout(creationForm);
         auto *source=new QLineEdit;source->setPlaceholderText("Absolute path to a file or folder you want to share");
         auto *tracker=new QLineEdit;tracker->setPlaceholderText("Optional HTTPS, HTTP or UDP tracker");
         auto *dest=new QLineEdit;dest->setPlaceholderText("Optional absolute .torrent path; defaults to Downloads");
         creationForm->addRow("Source",source);creationForm->addRow("Tracker",tracker);creationForm->addRow("Output",dest);
-        row=new QHBoxLayout;button("Create torrent",row,[this,source,tracker,dest]{createTorrent(source->text(),tracker->text(),dest->text());},true);row->addStretch();v->addLayout(row);v->addStretch();
-        page("OSINT research",&v);v->addWidget(new darkelf::OsintPanel,1);
+        row=new QHBoxLayout;button("Create Torrent",row,[this,source,tracker,dest]{createTorrent(source->text(),tracker->text(),dest->text());},true);row->addStretch();v->addLayout(row);v->addStretch();
+        page("OSINT Research",&v);v->addWidget(new darkelf::OsintPanel,1);
         connect(nav,&QListWidget::currentRowChanged,this,[this](int index){
             pages->setCurrentIndex(index);
-            if(index==1){if(active)stopSearch();rssMode=false;scope->setCurrentIndex(scope->findData("external"));category->setCurrentIndex(0);searchHeading->setText("Torrent search");}
+            if(index==1){if(active)stopSearch();rssMode=false;scope->setCurrentIndex(scope->findData("external"));category->setCurrentIndex(0);searchHeading->setText("Torrent Search");}
         });nav->setCurrentRow(0);
     }
 public:
