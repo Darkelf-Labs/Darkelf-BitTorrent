@@ -1,0 +1,230 @@
+# Darkelf BitTorrent — Independent alpha 0.1.0
+
+An original C++20 and Qt 6 desktop client using **libtorrent-rasterbar directly**.
+No qBittorrent application source, fork, resources, binaries, profile or
+search-engine code is included. Project source is LGPL-3.0-only. There is no
+Jackett dependency. The original Darkelf prototype remains untouched.
+
+## Build on Apple Silicon macOS
+
+Install missing dependencies only if needed:
+
+    brew install cmake qtbase libtorrent-rasterbar
+
+Then:
+
+    bash build-macos.sh
+
+The resulting local application lives at
+`build/Darkelf BitTorrent.app`. It uses local Homebrew libraries, not a
+self-contained distribution. Use `--build-only` to skip launching or
+`--smoke` to launch and quit automatically. The application has a separate
+bundle ID, lock file, settings and metadata directory and defaults to the
+system Downloads folder. No existing apps are deleted.
+
+## Features in this alpha
+
+- Magnet links, local torrent metadata, HTTPS .torrent URLs, pause, resume,
+  remove without deleting user files, background torrent creation from selected files/folders,
+  per-transfer state and bandwidth limits.
+- Queue source and save path persist; transfers are reloaded and data can be
+  checked again at restart (fast-resume checkpoints are not implemented yet).
+- Kiwix Wikipedia ZIM search, official Debian and Ubuntu torrent catalogues,
+  up to 48 MiB per catalogue rather than the old 4 MiB limit, topic/language/
+  edition matching, * for listing, no fabricated search results.
+- Direct HTTPS downloads, streamed to the configured Downloads destination with collision-safe naming and
+  atomic finalization; no background direct-download resume/cancel yet.
+- Manual RSS/Atom feed reader, PDF/EPUB/comic URL downloads, authorized
+  direct video URLs, official article browser PDF-export and YouTube Studio
+  routes; no extraction of YouTube streams or automated PDF renderer.
+- Provider manager, search categories, explicit external-plugin registration,
+  error status and execution log.
+- Independent edge-to-edge black/purple Qt workspace, inline settings, transfer links and torrent creator. The macOS titlebar uses a dark appearance. Native macOS system menu
+  remains controlled by macOS, no system preference changes.
+
+## Existing search plugins (optional compatibility mode)
+
+Open **Search providers**, check the trust box, and select **Register all detected**. The manager scans existing local compatibility profiles and standard plugin folders. Optionally enter a specific plugin file or folder. For example:
+
+    ~/Desktop/Darkelf-BitTorrent-5.4.0alpha1-Downloads.1eeMrq/compat-profile/qBittorrent/data/nova3/engines/
+
+The files remain where they are; no third-party sources are fetched or redistributed. Existing scripts can be enabled or disabled individually. Registration is not a compatibility guarantee or an upstream update check. Do not select Jackett (excluded), helper
+modules, or unknown scripts. This is not a sandbox: imported code runs under
+your OS account, only on an explicit search. The core application is C++;
+legacy provider scripts optionally require an external Python 3 interpreter.
+The Settings page allows choosing its full path.
+
+The original compatibility runner implements a limited common interface:
+`helpers.retrieve_url`, `helpers.download_file`, `novaprinter.prettyPrinter`,
+byte-size helpers and conventional provider class dispatch. Plugins may use
+additional APIs, dependencies, or blocked sites and can therefore fail.
+Select one provider to debug it, or **All imported torrent providers** to
+search them together. Source licensing does not automatically transfer to
+external plugin code. Redistribution of those plugins requires their own
+license review; none are included. Use search and download only for content
+you may lawfully obtain and share.
+
+## Linux developer build
+
+Install Qt 6 Widgets/Network development files, CMake, a C++20 compiler and
+libtorrent-rasterbar 2.x development files, then:
+
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+    cmake --build build --parallel
+    ctest --test-dir build --output-on-failure
+
+## Verification and limitations
+
+Dependency-free catalogue tests and an isolated compatibility runner fixture
+were run in the development environment. The full Qt/libtorrent application
+has not been compiled in that environment (SDK and CMake unavailable).
+Run the macOS build and smoke test before relying on it. No binary is included.
+The client is an early independent implementation, not a feature-complete
+replacement for the former application. Peer/tracker detail
+panels, automated RSS subscriptions, fast resume, download scheduling, and
+full legacy plugin coverage are future work.
+
+
+## Integrated media catalogues
+
+Books and comics: search Project Gutenberg via Gutendex (EPUB, TXT, PDF),
+Internet Archive books or comics (open item, then select PDF/EPUB/CBZ/CBR/TXT/DjVu),
+and Wikimedia Commons PDF files. Archive and Commons results require explicit
+public-domain or CC0 metadata; restricted and private Archive files are excluded.
+The resulting selection is queued in Direct downloads without opening a browser.
+Gutenberg's public-domain status is US-based; local rights may differ.
+Metadata is supplied by the external catalogues and is not a guarantee.
+
+Video and YouTube: Wikimedia Commons offers direct public-domain or CC0
+video files. Select YouTube search and enter your own YouTube Data API key
+(password field, session only, optional DARKELF_YOUTUBE_API_KEY environment
+variable). Search results are viewing links, with Copy source, not downloadable
+media. No scraping, stream extraction or access-control bypass is implemented.
+For files you are authorized to save, paste a direct HTTPS file URL into the
+same panel. Official YouTube exports must be obtained via the platform’s
+supported mechanisms.
+
+All catalogue requests are on demand and use public HTTPS APIs. The public
+Gutendex service is intended for testing/light usage; a production deployment
+should arrange a suitable catalogue service. External APIs can be unavailable,
+rate-limited, or return incomplete metadata. Existing torrent providers are
+unchanged. Fixtures in tests/media_catalog_tests.cpp test parsers and rights
+filters without contacting any service.
+
+
+## Provider reliability and integrated RSS
+
+Transient GET failures receive one bounded retry. A provider that returns HTTP
+403 or 429 is not automatically retried and is excluded from general searches
+for 15 minutes in the current session. Temporary connection, DNS and timeout
+failures have a two-minute cooldown. The original plugins remain registered;
+select one explicitly in the search scope to retry it, or use Clear cooldowns
+in Search providers. Neither cooldown nor retry changes server access controls.
+The log reports the actual error class instead of a generic process error.
+Native catalogues also retry temporary failures once and distinguish timeout,
+DNS, TLS, response-size and HTTP errors. Same-origin catalogue redirects are
+supported; API-key requests do not follow redirects.
+
+Add an HTTPS RSS or Atom subscription directly in Torrent search. Keep Include
+RSS feeds enabled for combined results, choose RSS feeds only, or choose an
+individual subscription in the provider selector. Search matches feed titles
+(not the complete underlying index); the normal category filter applies only to
+external torrent providers. Magnet links and recognized torrent enclosures enter
+the torrent queue when selected. Ordinary article links are copied, not
+downloaded or opened automatically. Subscriptions are saved in local settings
+(including the feed URL; avoid putting secrets in a URL if possible). Manage or
+remove subscriptions on the RSS feeds panel. No RSS feed is fetched until the
+user initiates a search. No automatic downloading is enabled.
+
+These changes cannot make an external server accept a refused request or
+guarantee network reachability. No proxy, mirror, or certificate bypass is used.
+
+### RSS discovery and reader
+
+The native RSS workspace includes a curated directory of publisher feed URLs
+organized by category. Discover filters locally by publisher, topic/category
+or URL, and shows whether a feed is already subscribed. Preview a feed without
+subscribing, choose Subscribe, or optionally add the recommended starter feeds.
+Existing URLs in My subscriptions remain saved; the directory does not
+automatically subscribe users or contact publishers on startup.
+
+My subscriptions supports adding a custom HTTPS feed, unsubscribing, and
+reading one or all subscriptions. Articles searches titles and feed-provided
+summaries, displays plain-text previews and the source, and supports copying
+links or explicitly opening articles on their original site. Torrent enclosures
+can be queued by the user. No automatic downloads or full-site scraping.
+Search uses the currently delivered feed entries, not historical archives.
+RSS requests are queued at most four at a time and use the existing retry,
+size limits and cancellation logic. The 64 subscription limit prevents
+unbounded work; older saved subscriptions are preserved. General torrent
+search still uses only subscribed feeds when the RSS option is enabled.
+
+Publisher references for bundled feeds include
+https://www.theguardian.com/help/feeds,
+https://e.vnexpress.net/rss, https://vnexpress.net/rss,
+https://www.jpl.nasa.gov/rss/, https://kernel.org/faq.html,
+https://planet.ubuntu.com/about.html and
+https://www.gutenberg.org/ebooks/feeds.html.
+Feed availability varies by publisher and network; directory entries are not
+a guarantee of a live response or rights to republish publisher content.
+
+### PDF documents
+
+The PDF-only panel includes selectable Wikimedia Commons, Internet Archive,
+arXiv, Europe PMC and Gutenberg catalogues. Wikimedia PDF results can include
+explicit Creative Commons licenses as well as public-domain works; Archive
+results retain explicit public-domain/CC0 checks and reveal actual PDF files.
+arXiv uses the Atom API and a three-second minimum interval between queries;
+Europe PMC requires its open-access indicator and an OA PDF link. Gutenberg
+only provides PDF rows where that edition actually has a PDF. Sources are
+searched individually, with pagination where provided. They do not index all
+PDFs on the web. Publisher metadata is not a guarantee of rights in every
+jurisdiction; check each source's conditions. Direct authorized HTTPS PDF links
+can also be saved. The PDF panel requires HTTP 200 and a PDF header before
+committing a file and preserves the existing Downloads destination. This
+header check is not a full PDF parser, integrity check or malware scanner.
+
+All 13 sidebar destinations have native, purple, high-DPI line icons. The
+existing menu navigation remains intact; PDF documents sits between Books and
+comics and Video and YouTube. No external icon assets or services are needed.
+
+Provider documentation: https://info.arxiv.org/help/api/user-manual.html,
+https://europepmc.org/RestfulWebService and
+https://commons.wikimedia.org/wiki/Help:PDF.
+
+### Session privacy, ETA and public research
+
+- Settings → Peer protocol: compatible mode permits unencrypted peers; strict
+  mode requires legacy BitTorrent MSE/PE encryption (restart to apply).
+  This is not a VPN, anonymous networking, or encryption of local files.
+  HTTPS direct downloads use TLS with normal certificate validation.
+- Transfers and Direct downloads show estimated time remaining based on actual
+  payload rate and known remaining bytes. Unknown sizes and stalled transfers
+  display an em dash.
+- Execution log is limited to 1,000 in-memory lines and cleared at shutdown.
+  Disable session logging in Settings or clear the panel immediately.
+  Transfer state and preferences remain persistent; system diagnostics and
+  imported plugin behavior are outside this guarantee.
+- OSINT research: manual, passive DNS and public domain/IP RDAP lookups,
+  plus local CVE/vendor/product filtering of the CISA KEV public mirror.
+  No background scans, no private/contact data enrichment, and no persisted
+  research history. DNS and RDAP services receive the query; online services
+  may keep their own logs. Copying results puts them on the system clipboard.
+
+### Local provider storage and macOS permissions
+
+Registered Python provider files are copied into the app's Application Support
+directory, under a content-hash namespace. Previously trusted registrations are
+migrated once; disabled providers stay disabled. Files that cannot be copied
+remain listed but do not run from their original location. Use **Retry local
+copies** with the trust checkbox to retry. Original files are never deleted.
+Only the registered .py file is copied; plugins needing adjacent third-party
+modules or configuration may require additional setup. Ordinary searches do
+not scan Desktop directories. To discover providers on Desktop, explicitly
+enter the directory in Search providers.
+
+New downloads already use the configured destination automatically; **Use
+Downloads** in Settings resets that destination without altering existing
+transfers. macOS may request permission once for Downloads or for the first
+migration from Desktop. This application does not bypass user consent. A
+consistent install location and signing identity can help permissions persist.

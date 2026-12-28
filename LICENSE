@@ -1,0 +1,8 @@
+Darkelf BitTorrent independent application source
+SPDX-License-Identifier: LGPL-3.0-only
+
+The original application and compatibility runner in this project are
+provided under the GNU Lesser General Public License, version 3 only.
+See LICENSES/LGPL-3.0-only.txt and the referenced GPLv3 text in
+LICENSES/GPL-3.0-only.txt. External dependencies and independently acquired
+plugins retain their own licenses; no rights to them are granted here.

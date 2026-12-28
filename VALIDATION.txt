@@ -1,0 +1,10 @@
+Independent Darkelf BitTorrent source candidate 0.1.0-alpha
+
+PASSED: C++20 catalogue matching and filename-safety tests (g++ 14.2).
+PASSED: Python plugin host fixture, JSON results, and Jackett exclusion.
+PASSED: Python syntax and macOS build shell syntax.
+PASS by source inspection: no upstream qBittorrent source files, resources,
+build tools, or bundled search plugins; no modifications to previous app.
+NOT RUN: full Qt/libtorrent compilation, live BitTorrent transfer, Kiwix
+network requests, macOS launch, all legacy provider scripts.
+SDK and CMake absent on the development host; run build-macos.sh locally.

@@ -1,0 +1,56 @@
+# Local builds and IDE files
+/build/
+/build-*/
+/build_*/
+/cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.app/
+*.dSYM/
+*.dmg
+*.pkg
+*.zip
+*.tar.gz
+.idea/
+.vscode/
+.DS_Store
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+# Local state and credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.torrent
+*.fastresume
+*.log
+*.part
+*.bak
+*.orig
+*.rej
+*.swp
+/downloads/
+/providers/
+/metadata/
+/compat-profile/
+/profiles/
+/backups/
+/dist/
+/release/
+/secrets/
+
+# Local development backups
+/*-backup.*/
