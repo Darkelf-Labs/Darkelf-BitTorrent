@@ -19,10 +19,14 @@ jobs:
       - name: Build and package
         run: bash packaging/package-macos.sh
       # BEGIN DARKELF SUPPLY CHAIN macos
+      - name: Capture bundled native package provenance
+        run: |
+          python3 packaging/test_native_provenance.py
+          python3 packaging/native-provenance.py macos build-packaging "$(brew --cellar)"
       - name: Generate staged payload CycloneDX SBOM
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
-          path: "build-packaging/dmg/Darkelf BitTorrent.app"
+          path: "build-packaging/macos-native-scan"
           format: cyclonedx-json
           output-file: build-packaging/output/sbom.cdx.json
           syft-version: v1.54.0
@@ -66,10 +70,14 @@ jobs:
       - name: Build and package
         run: bash packaging/package-windows.sh
       # BEGIN DARKELF SUPPLY CHAIN windows
+      - name: Capture bundled native package provenance
+        run: |
+          python packaging/test_native_provenance.py
+          python packaging/native-provenance.py windows build-packaging "$(cygpath -m /)"
       - name: Generate staged payload CycloneDX SBOM
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
-          path: "build-packaging/payload"
+          path: "build-packaging/windows-native-scan"
           format: cyclonedx-json
           output-file: build-packaging/output/sbom.cdx.json
           syft-version: v1.54.0

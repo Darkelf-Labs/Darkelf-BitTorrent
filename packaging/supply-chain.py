@@ -152,6 +152,9 @@ def generate(work, platform):
         "GITHUB_WORKFLOW_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
         "GITHUB_JOB", "GITHUB_REF", "RUNNER_OS", "RUNNER_ARCH"
     ) if key in os.environ}
+    native_scope = (f"{platform}-native-scan"
+                    if platform in ("macos", "windows") and
+                    (out / "native-provenance.json").is_file() else None)
     write_json(out / "build-record.json", {
         "schema": "darkelf-build-record/v1",
         "signed": False,
@@ -159,7 +162,7 @@ def generate(work, platform):
         "platform": platform,
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "sbom_detected_component_count": len(components),
-        "sbom_scope": ("linux-runtime-scan (staged DEB and installed dependency metadata)"
+        "sbom_scope": native_scope or ("linux-runtime-scan (staged DEB and installed dependency metadata)"
                        if platform == "linux" and (out / "linux-runtime-packages.json").is_file()
                        else stage_rel),
         "workflow": metadata,

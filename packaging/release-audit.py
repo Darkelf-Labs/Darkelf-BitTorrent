@@ -52,6 +52,50 @@ def license_strings(component):
             result.add(val.strip())
     return sorted(result)
 
+def native_coverage(preview, bom, record):
+    platform = record["platform"]
+    evidence = preview / "native-provenance.json"
+    if not evidence.is_file():
+        if "native-scan" in record.get("sbom_scope", ""):
+            raise ValueError("Native provenance missing from enhanced preview")
+        return None
+    p = load(evidence)
+    if (p.get("schema") != "darkelf-native-provenance/v1"
+            or p.get("platform") != platform
+            or p.get("source_commit") != record["source_commit"]):
+        raise ValueError("Native provenance identity mismatch")
+    payload = load(preview / "payload-files.json")
+    if payload.get("scope") != p.get("payload_scope"):
+        raise ValueError("Native provenance payload scope mismatch")
+    hashes = {f["path"]: f["sha256"] for f in payload["files"] if f["kind"] == "file"}
+    catalog = {(c.get("name"), c.get("version"),
+                c.get("purl", "").split(":", 1)[-1].split("/", 1)[0])
+               for c in flatten(bom.get("components", []))
+               if isinstance(c.get("purl"), str) and c["purl"].startswith("pkg:")}
+    seen, mapped, unresolved, missing = set(), set(), [], set()
+    own = 0
+    for row in p["binaries"]:
+        path = row["path"]
+        if path in seen or hashes.get(path) != row["sha256"]:
+            raise ValueError("Native provenance payload hash mismatch")
+        seen.add(path)
+        if row["status"] == "project-binary":
+            own += 1
+        elif row["status"] == "unresolved":
+            unresolved.append(path)
+        elif row["status"] == "mapped":
+            info = row["package"]
+            identity = (info["name"], info["version"], info["ecosystem"])
+            mapped.add(identity)
+            if identity not in catalog:
+                missing.add(identity)
+        else:
+            raise ValueError("Unknown native provenance status")
+    return {"native_binary_count": len(seen), "project_binary_count": own,
+            "mapped_package_count": len(mapped), "unresolved_binaries": sorted(unresolved),
+            "missing_sbom_packages": sorted(missing),
+            "note": "Package identity coverage, not vulnerability feed completeness."}
+
 def review(preview, run_file, reports):
     sha = validate_run(load(run_file))
     record = load(preview / "build-record.json")
@@ -87,7 +131,11 @@ def review(preview, run_file, reports):
         "public_release_approved": False, "status": "manual-review-required",
         "note": "Verify exact dependency notices and source/relinking obligations; metadata is not proof of compliance."
     })
+    native = native_coverage(preview, bom, record)
+    if native is not None:
+        save(reports / "native-coverage.json", native)
     save(reports / "coverage.json", {
+        "native": native,
         "preview_run_id": os.environ["PREVIEW_RUN_ID"], "source_commit": sha,
         "platform": os.environ["PLATFORM"], "component_count": len(rows),
         "version_and_identifier_count": identified, "unknown_version_count": unknown_versions,
@@ -129,6 +177,12 @@ def gate(reports):
         reasons.append("No versioned components with package identifiers; insufficient scan coverage")
     if coverage.get("unknown_version_count") or coverage.get("missing_identifier_count"):
         reasons.append("Detected components lack version or package identity; investigate coverage")
+    native = coverage.get("native")
+    if native is not None:
+        if native["project_binary_count"] != 1 or not native["mapped_package_count"]:
+            reasons.append("Missing verified project or native package identity")
+        if native["unresolved_binaries"] or native["missing_sbom_packages"]:
+            reasons.append("Native package provenance incomplete; see native-coverage.json")
     status = "blocked" if reasons else "no-blocking-matches-in-detected-components"
     save(reports / "security-gate.json", {
         "schema": "darkelf-preview-security-gate/v1", "coverage": coverage,
