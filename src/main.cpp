@@ -10,6 +10,7 @@
 #include <QElapsedTimer>
 #include <QCryptographicHash>
 #include <QtWidgets>
+#include <QIcon>
 #include <QPainter>
 #include <QHelpEvent>
 #include <QtNetwork>
@@ -1398,6 +1399,7 @@ public:
 };
 int main(int argc,char **argv) {
     QApplication app(argc,argv);
+    app.setWindowIcon(QIcon(QStringLiteral(":/branding/application.png")));
     app.setApplicationName("Darkelf BitTorrent");app.setOrganizationName("Darkelf Labs");
     app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.0-alpha");
     QApplication::setStyle("Fusion");

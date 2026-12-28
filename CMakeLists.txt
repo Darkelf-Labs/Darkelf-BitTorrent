@@ -71,3 +71,22 @@ else()
   add_custom_command(TARGET DarkelfBitTorrent POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/plugin_host.py" "$<TARGET_FILE_DIR:DarkelfBitTorrent>/plugin_host.py")
 endif()
+
+# BEGIN DARK ELF NATIVE BRANDING
+set_target_properties(DarkelfBitTorrent PROPERTIES AUTORCC ON)
+target_sources(DarkelfBitTorrent PRIVATE branding/branding.qrc)
+if(APPLE)
+  set(DARKELF_APP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/branding/darkelf-bittorrent.icns")
+  set_source_files_properties("${DARKELF_APP_ICON}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  target_sources(DarkelfBitTorrent PRIVATE "${DARKELF_APP_ICON}")
+  set_target_properties(DarkelfBitTorrent PROPERTIES
+    MACOSX_BUNDLE_ICON_FILE "darkelf-bittorrent.icns")
+elseif(WIN32)
+  enable_language(RC)
+  configure_file(branding/windows-icon.rc.in
+    "${CMAKE_CURRENT_BINARY_DIR}/darkelf-icon.rc" @ONLY)
+  set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/darkelf-icon.rc" PROPERTIES
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/branding/darkelf-bittorrent.ico")
+  target_sources(DarkelfBitTorrent PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/darkelf-icon.rc")
+endif()
+# END DARK ELF NATIVE BRANDING

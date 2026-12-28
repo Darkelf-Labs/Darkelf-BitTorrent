@@ -16,11 +16,13 @@ cat > "$STAGE/usr/bin/darkelf-bittorrent" <<'LAUNCH'
 exec "/usr/lib/darkelf-bittorrent/Darkelf BitTorrent" "$@"
 LAUNCH
 chmod 755 "$STAGE/usr/bin/darkelf-bittorrent"
+install -Dm644 branding/darkelf-bittorrent-256.png "$STAGE/usr/share/icons/hicolor/256x256/apps/org.darkelflabs.bittorrent.png"
 cat > "$STAGE/usr/share/applications/org.darkelflabs.bittorrent.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Darkelf BitTorrent
 Exec=darkelf-bittorrent
+Icon=org.darkelflabs.bittorrent
 Terminal=false
 Categories=Network;FileTransfer;
 DESKTOP

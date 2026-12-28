@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/branding">
+    <file alias="application.png">darkelf-bittorrent-256.png</file>
+  </qresource>
+</RCC>
