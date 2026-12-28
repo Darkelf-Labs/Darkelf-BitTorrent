@@ -63,7 +63,7 @@ jobs:
           exe='build-windows/Darkelf BitTorrent.exe'
           test -s "$exe"
           test -f build-windows/plugin_host.py
-          cmp plugin_host.py build-windows/plugin_host.py
+          python -c "from pathlib import Path; assert Path('plugin_host.py').read_bytes() == Path('build-windows/plugin_host.py').read_bytes(), 'Plugin host mismatch'"
           mkdir -p windows-reports
           objdump -f "$exe" | tee windows-reports/executable-format.txt
           grep -q 'file format pei-x86-64' windows-reports/executable-format.txt
