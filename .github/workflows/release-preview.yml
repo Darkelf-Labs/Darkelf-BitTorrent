@@ -18,6 +18,20 @@ jobs:
         run: brew install cmake qtbase libtorrent-rasterbar
       - name: Build and package
         run: bash packaging/package-macos.sh
+      # BEGIN DARKELF SUPPLY CHAIN macos
+      - name: Generate staged payload CycloneDX SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: "build-packaging/dmg/Darkelf BitTorrent.app"
+          format: cyclonedx-json
+          output-file: build-packaging/output/sbom.cdx.json
+          syft-version: v1.54.0
+          upload-artifact: false
+          upload-release-assets: false
+          dependency-snapshot: false
+      - name: Record and verify preview integrity
+        run: python3 packaging/supply-chain.py generate macos
+      # END DARKELF SUPPLY CHAIN macos
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: macos-dmg-preview
@@ -51,6 +65,20 @@ jobs:
             mingw-w64-ucrt-x86_64-nsis
       - name: Build and package
         run: bash packaging/package-windows.sh
+      # BEGIN DARKELF SUPPLY CHAIN windows
+      - name: Generate staged payload CycloneDX SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: "build-packaging/payload"
+          format: cyclonedx-json
+          output-file: build-packaging/output/sbom.cdx.json
+          syft-version: v1.54.0
+          upload-artifact: false
+          upload-release-assets: false
+          dependency-snapshot: false
+      - name: Record and verify preview integrity
+        run: python packaging/supply-chain.py generate windows
+      # END DARKELF SUPPLY CHAIN windows
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-x64-installer-preview
@@ -70,6 +98,20 @@ jobs:
           sudo apt-get install -y cmake ninja-build g++ qt6-base-dev libtorrent-rasterbar-dev dpkg-dev
       - name: Build and package
         run: bash packaging/package-linux.sh
+      # BEGIN DARKELF SUPPLY CHAIN linux
+      - name: Generate staged payload CycloneDX SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: "build-packaging/deb"
+          format: cyclonedx-json
+          output-file: build-packaging/output/sbom.cdx.json
+          syft-version: v1.54.0
+          upload-artifact: false
+          upload-release-assets: false
+          dependency-snapshot: false
+      - name: Record and verify preview integrity
+        run: python3 packaging/supply-chain.py generate linux
+      # END DARKELF SUPPLY CHAIN linux
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: linux-deb-preview
