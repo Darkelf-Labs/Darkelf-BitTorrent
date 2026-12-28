@@ -225,7 +225,7 @@ PY
   attached=1
   cmp "$ICON" "$MOUNT/.VolumeIcon.icns"
   "$SETFILE" -a C "$MOUNT"
-  [[ "$("$GETFILEINFO" -a C "$MOUNT")" == 1 ]]
+  [[ "$("$GETFILEINFO" -ac "$MOUNT")" == 1 ]]
   hdiutil detach "$MOUNT"
   attached=0
   hdiutil convert "$RW" -format UDZO -o "$DMG"
@@ -251,7 +251,7 @@ guard CommandLine.arguments.count == 3,
 }
 SWIFT
   xcrun swift "$WORK/set-file-icon.swift" "$DMG" "$ICON"
-  [[ "$("$GETFILEINFO" -a C "$DMG")" == 1 ]]
+  [[ "$("$GETFILEINFO" -ac "$DMG")" == 1 ]]
   xattr -p com.apple.ResourceFork "$DMG" >/dev/null
   verify_dmg "$DMG"
 
@@ -260,7 +260,7 @@ SWIFT
   hdiutil attach "$DMG" -readonly -nobrowse -owners off -mountpoint "$MOUNT"
   attached=1
   cmp "$ICON" "$MOUNT/.VolumeIcon.icns"
-  [[ "$("$GETFILEINFO" -a C "$MOUNT")" == 1 ]]
+  [[ "$("$GETFILEINFO" -ac "$MOUNT")" == 1 ]]
   mounted_app="$MOUNT/Darkelf BitTorrent.app"
   cmp branding/darkelf-bittorrent.icns "$mounted_app/Contents/Resources/darkelf-bittorrent.icns"
   codesign --verify --deep --strict --verbose=2 "$mounted_app"
@@ -275,7 +275,7 @@ SWIFT
   mkdir "$WORK/zip-check"
   ditto -x -k --rsrc "$OUT/$ZIP" "$WORK/zip-check"
   cmp "$DMG" "$WORK/zip-check/$FILE"
-  [[ "$("$GETFILEINFO" -a C "$WORK/zip-check/$FILE")" == 1 ]]
+  [[ "$("$GETFILEINFO" -ac "$WORK/zip-check/$FILE")" == 1 ]]
   xattr -p com.apple.ResourceFork "$WORK/zip-check/$FILE" >/dev/null
   xcrun stapler validate "$WORK/zip-check/$FILE"
   # Checksums only after all modifications, signing and stapling.
@@ -286,7 +286,7 @@ SWIFT
   (cd "$OUT"; shasum -a 256 "$FILE" "$ZIP" source-*.tar.gz commit.txt installed-packages.txt RELEASE_NOTES.md app-notary.json dmg-notary.json > SHA256SUMS; shasum -a 256 -c SHA256SUMS)
   ditto --rsrc "$OUT" "$DEST"
   (cd "$DEST"; shasum -a 256 -c SHA256SUMS)
-  [[ "$("$GETFILEINFO" -a C "$DEST/$FILE")" == 1 ]]
+  [[ "$("$GETFILEINFO" -ac "$DEST/$FILE")" == 1 ]]
   xattr -p com.apple.ResourceFork "$DEST/$FILE" >/dev/null
   verify_dmg "$DEST/$FILE"
   echo "Developer ID signed, notarized, stapled, Gatekeeper assessed: $DEST/$FILE"
