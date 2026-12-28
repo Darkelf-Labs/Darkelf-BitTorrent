@@ -1,0 +1,45 @@
+{
+  "homebrew_version": "7.0.4-47-g32b5f52",
+  "used_options": [],
+  "unused_options": [],
+  "built_as_bottle": true,
+  "poured_from_bottle": true,
+  "loaded_from_api": true,
+  "loaded_from_internal_api": true,
+  "installed_on_request": false,
+  "changed_files": [
+    "lib/pkgconfig/md4c-html.pc",
+    "lib/pkgconfig/md4c.pc"
+  ],
+  "linkage_files": [
+    "lib/libmd4c-html.0.6.0.dylib",
+    "lib/libmd4c.0.6.0.dylib"
+  ],
+  "binary_relocation_files": [],
+  "time": 1790456896,
+  "source_modified_time": 1789662581,
+  "compiler": "clang",
+  "aliases": [],
+  "runtime_dependencies": [],
+  "source": {
+    "spec": "stable",
+    "versions": {
+      "stable": "0.6.0",
+      "head": null,
+      "version_scheme": 0,
+      "compatibility_version": null
+    },
+    "path": "/Users/kevinmoore/Library/Caches/Homebrew/api/internal/packages.arm64_golden_gate.jws.json",
+    "tap_git_head": null,
+    "tap": "homebrew/core"
+  },
+  "arch": "arm64",
+  "built_on": {
+    "os": "Macintosh",
+    "os_version": "macOS 27",
+    "cpu_family": "dunno",
+    "xcode": "27.0",
+    "clt": "27.0.0.0.1788430756",
+    "preferred_perl": "5.34"
+  }
+}

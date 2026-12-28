@@ -17,6 +17,25 @@ concurrency:
   group: release-audit-${{ github.event.workflow_run.id || inputs.run_id }}
   cancel-in-progress: false
 jobs:
+
+  licensing-evidence:
+    name: Licensing evidence validation
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Validate licensing evidence
+        run: python3 packaging/verify-licenses.py
+
+      - name: Validate packaging scripts
+        run: |
+          bash -n packaging/stage-licenses.sh
+          bash -n packaging/release-macos.sh
   audit:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     name: Audit preview (${{ matrix.platform }})

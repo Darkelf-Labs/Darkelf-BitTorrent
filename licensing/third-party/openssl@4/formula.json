@@ -1,0 +1,152 @@
+{
+  "formulae": [
+    {
+      "name": "openssl@4",
+      "full_name": "openssl@4",
+      "tap": "homebrew/core",
+      "oldnames": [],
+      "aliases": [
+        "openssl"
+      ],
+      "versioned_formulae": [
+        "openssl@3.6",
+        "openssl@3",
+        "openssl@3.0"
+      ],
+      "desc": "Cryptography and SSL/TLS Toolkit",
+      "license": "Apache-2.0",
+      "homepage": "https://openssl-library.org",
+      "versions": {
+        "stable": "4.1.1",
+        "head": null,
+        "bottle": true
+      },
+      "urls": {
+        "stable": {
+          "url": "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz",
+          "tag": null,
+          "revision": null,
+          "using": null,
+          "checksum": "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"
+        }
+      },
+      "patches": [],
+      "local_patch_checksums": {},
+      "revision": 0,
+      "version_scheme": 0,
+      "compatibility_version": 1,
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "bottle": {
+        "stable": {
+          "rebuild": 0,
+          "root_url": "https://ghcr.io/v2/homebrew/core",
+          "files": {
+            "arm64_golden_gate": {
+              "cellar": "/opt/homebrew/Cellar",
+              "url": "https://ghcr.io/v2/homebrew/core/openssl/4/blobs/sha256:a7fa87b8faa4ae940da7f0f02121d5f6fbfe9927902ee34b74b89b370ac06d33",
+              "sha256": "a7fa87b8faa4ae940da7f0f02121d5f6fbfe9927902ee34b74b89b370ac06d33"
+            }
+          }
+        }
+      },
+      "pour_bottle_only_if": null,
+      "keg_only": false,
+      "keg_only_reason": null,
+      "options": [],
+      "build_dependencies": [],
+      "dependencies": [
+        "ca-certificates"
+      ],
+      "test_dependencies": [],
+      "recommended_dependencies": [],
+      "optional_dependencies": [],
+      "no_linkage_dependencies": [
+        "ca-certificates"
+      ],
+      "uses_from_macos": [
+        {
+          "perl": "build"
+        }
+      ],
+      "uses_from_macos_bounds": [
+        {}
+      ],
+      "requirements": [],
+      "conflicts_with": [],
+      "conflicts_with_reasons": [],
+      "link_overwrite": [
+        "bin/openssl",
+        "include/openssl/*",
+        "share/man/man*/*ssl.gz",
+        "lib/libcrypto*",
+        "lib/libssl*",
+        "lib/ossl-modules/legacy.*",
+        "lib/cmake/OpenSSL/OpenSSLConfig.cmake",
+        "lib/cmake/OpenSSL/OpenSSLConfigVersion.cmake",
+        "lib/pkgconfig/libcrypto.pc",
+        "lib/pkgconfig/libssl.pc",
+        "lib/pkgconfig/openssl.pc"
+      ],
+      "caveats": "To add additional certificates, place .pem, .crt, .cer, or .crl files in\n  $HOMEBREW_PREFIX/etc/openssl@4/certs\n\nand run\n  $HOMEBREW_PREFIX/Cellar/openssl@4/4.1.1/bin/openssl rehash $HOMEBREW_PREFIX/etc/openssl@4/certs\n",
+      "installed": [
+        {
+          "sbom": "/opt/homebrew/Cellar/openssl@4/4.1.1/sbom.spdx.json",
+          "version": "4.1.1",
+          "used_options": [],
+          "built_as_bottle": true,
+          "poured_from_bottle": true,
+          "time": 1796555579,
+          "runtime_dependencies": [
+            {
+              "full_name": "ca-certificates",
+              "version": "2026-12-03",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "2026-12-03",
+              "declared_directly": true,
+              "compatibility_version": 1
+            }
+          ],
+          "installed_on_request": true
+        }
+      ],
+      "linked_keg": "4.1.1",
+      "pinned": false,
+      "outdated": false,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "post_install_steps": [
+        {
+          "source": {
+            "path": "{{etc}}/ca-certificates/cert.pem"
+          },
+          "target": {
+            "path": "{{pkgetc}}/cert.pem"
+          },
+          "force": true,
+          "type": "symlink"
+        }
+      ],
+      "post_install_defined": false,
+      "service": null,
+      "tap_git_head": "a8e9abd7a88f16e8acae9ab51b7b2b7ef95839bf",
+      "ruby_source_path": "Formula/o/openssl@4.rb",
+      "ruby_source_checksum": {
+        "sha256": "e63f3e21781499456a7be555443f4bc80b6db82f76922ec625f731c767e04b7a"
+      }
+    }
+  ],
+  "casks": []
+}

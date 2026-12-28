@@ -1,0 +1,94 @@
+===== INDEXING HOMEBREW LIBRARIES =====
+
+===== BUNDLED LIBRARY PROVENANCE =====
+
+libb2.1.dylib
+  MATCH: /opt/homebrew/Cellar/libb2/0.98.1/lib/libb2.1.dylib
+
+libbrotlicommon.1.dylib
+  MATCH: /opt/homebrew/Cellar/brotli/1.2.1/lib/libbrotlicommon.1.2.1.dylib
+
+libbrotlidec.1.dylib
+  MATCH: /opt/homebrew/Cellar/brotli/1.2.1/lib/libbrotlidec.1.2.1.dylib
+
+libcrypto.4.dylib
+  MATCH: /opt/homebrew/Cellar/openssl@4/4.1.1/lib/libcrypto.4.dylib
+
+libdbus-1.3.dylib
+  MATCH: /opt/homebrew/Cellar/dbus/1.16.4/lib/libdbus-1.3.dylib
+
+libdouble-conversion.3.dylib
+  MATCH: /opt/homebrew/Cellar/double-conversion/3.4.0/lib/libdouble-conversion.3.4.0.dylib
+
+libfreetype.6.dylib
+  MATCH: /opt/homebrew/Cellar/freetype/2.15.0/lib/libfreetype.6.dylib
+
+libglib-2.0.0.dylib
+  MATCH: /opt/homebrew/Cellar/glib/2.90.2/lib/libglib-2.0.0.dylib
+
+libgraphite2.3.dylib
+  MATCH: /opt/homebrew/Cellar/graphite2/1.3.15/lib/libgraphite2.3.3.1.dylib
+
+libgthread-2.0.0.dylib
+  MATCH: /opt/homebrew/Cellar/glib/2.90.2/lib/libgthread-2.0.0.dylib
+
+libharfbuzz.0.dylib
+  MATCH: /opt/homebrew/Cellar/harfbuzz/15.2.0/lib/libharfbuzz.0.dylib
+
+libicudata.79.dylib
+  MATCH: /opt/homebrew/Cellar/icu4c@79/79.1/lib/libicudata.79.1.dylib
+
+libicui18n.79.dylib
+  MATCH: /opt/homebrew/Cellar/icu4c@79/79.1/lib/libicui18n.79.1.dylib
+
+libicuuc.79.dylib
+  MATCH: /opt/homebrew/Cellar/icu4c@79/79.1/lib/libicuuc.79.1.dylib
+
+libintl.8.dylib
+  MATCH: /opt/homebrew/Cellar/gettext/1.0/lib/libintl.8.dylib
+
+libjpeg.8.dylib
+  MATCH: /opt/homebrew/Cellar/jpeg-turbo/3.2.1/lib/libjpeg.8.3.2.dylib
+
+libmd4c.0.dylib
+  MATCH: /opt/homebrew/Cellar/md4c/0.6.0/lib/libmd4c.0.6.0.dylib
+
+libpcre2-16.0.dylib
+  MATCH: /opt/homebrew/Cellar/pcre2/10.49/lib/libpcre2-16.0.dylib
+
+libpcre2-8.0.dylib
+  MATCH: /opt/homebrew/Cellar/pcre2/10.49/lib/libpcre2-8.0.dylib
+
+libpng16.16.dylib
+  MATCH: /opt/homebrew/Cellar/libpng/1.6.59/lib/libpng16.16.dylib
+
+libssl.4.dylib
+  MATCH: /opt/homebrew/Cellar/openssl@4/4.1.1/lib/libssl.4.dylib
+
+libtorrent-rasterbar.2.1.dylib
+  MATCH: /opt/homebrew/Cellar/libtorrent-rasterbar/2.1.3/lib/libtorrent-rasterbar.2.1.3.dylib
+
+libzstd.1.dylib
+  MATCH: /opt/homebrew/Cellar/zstd/1.6.0/lib/libzstd.1.6.0.dylib
+
+libqgif.dylib
+  MATCH: /opt/homebrew/Cellar/qtbase/6.12.1/share/qt/plugins/imageformats/libqgif.dylib
+
+libqico.dylib
+  MATCH: /opt/homebrew/Cellar/qtbase/6.12.1/share/qt/plugins/imageformats/libqico.dylib
+
+libqjpeg.dylib
+  MATCH: /opt/homebrew/Cellar/qtbase/6.12.1/share/qt/plugins/imageformats/libqjpeg.dylib
+
+libqcocoa.dylib
+  MATCH: /opt/homebrew/Cellar/qtbase/6.12.1/share/qt/plugins/platforms/libqcocoa.dylib
+
+libqmacstyle.dylib
+  MATCH: /opt/homebrew/Cellar/qtbase/6.12.1/share/qt/plugins/styles/libqmacstyle.dylib
+
+libqsecuretransportbackend.dylib
+  MATCH: /opt/homebrew/Cellar/qtbase/6.12.1/share/qt/plugins/tls/libqsecuretransportbackend.dylib
+
+===== SUMMARY =====
+Matched: 29
+Unresolved: 0

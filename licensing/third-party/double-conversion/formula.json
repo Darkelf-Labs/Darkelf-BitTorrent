@@ -1,0 +1,110 @@
+{
+  "formulae": [
+    {
+      "name": "double-conversion",
+      "full_name": "double-conversion",
+      "tap": "homebrew/core",
+      "oldnames": [],
+      "aliases": [],
+      "versioned_formulae": [],
+      "desc": "Binary-decimal and decimal-binary routines for IEEE doubles",
+      "license": "BSD-3-Clause",
+      "homepage": "https://github.com/google/double-conversion",
+      "versions": {
+        "stable": "3.4.0",
+        "head": "HEAD",
+        "bottle": true
+      },
+      "urls": {
+        "stable": {
+          "url": "https://github.com/google/double-conversion/archive/refs/tags/v3.4.0.tar.gz",
+          "tag": null,
+          "revision": null,
+          "using": null,
+          "checksum": "42fd4d980ea86426e457b24bdfa835a6f5ad9517ddb01cdb42b99ab9c8dd5dc9"
+        },
+        "head": {
+          "url": "https://github.com/google/double-conversion.git",
+          "branch": "master",
+          "using": null
+        }
+      },
+      "patches": [],
+      "local_patch_checksums": {},
+      "revision": 0,
+      "version_scheme": 0,
+      "compatibility_version": 1,
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "bottle": {
+        "stable": {
+          "rebuild": 0,
+          "root_url": "https://ghcr.io/v2/homebrew/core",
+          "files": {
+            "arm64_golden_gate": {
+              "cellar": ":any",
+              "url": "https://ghcr.io/v2/homebrew/core/double-conversion/blobs/sha256:86e96cc2521f36666e82424baaebaf8131dd6aa8649990b79dee6f95200b9058",
+              "sha256": "86e96cc2521f36666e82424baaebaf8131dd6aa8649990b79dee6f95200b9058"
+            }
+          }
+        }
+      },
+      "pour_bottle_only_if": null,
+      "keg_only": false,
+      "keg_only_reason": null,
+      "options": [],
+      "build_dependencies": [
+        "cmake"
+      ],
+      "dependencies": [],
+      "test_dependencies": [],
+      "recommended_dependencies": [],
+      "optional_dependencies": [],
+      "no_linkage_dependencies": [],
+      "uses_from_macos": [],
+      "uses_from_macos_bounds": [],
+      "requirements": [],
+      "conflicts_with": [],
+      "conflicts_with_reasons": [],
+      "link_overwrite": [],
+      "caveats": null,
+      "installed": [
+        {
+          "sbom": "/opt/homebrew/Cellar/double-conversion/3.4.0/sbom.spdx.json",
+          "version": "3.4.0",
+          "used_options": [],
+          "built_as_bottle": true,
+          "poured_from_bottle": true,
+          "time": 1769822339,
+          "runtime_dependencies": [],
+          "installed_on_request": false
+        }
+      ],
+      "linked_keg": "3.4.0",
+      "pinned": false,
+      "outdated": false,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "post_install_steps": [],
+      "post_install_defined": false,
+      "service": null,
+      "tap_git_head": "a8e9abd7a88f16e8acae9ab51b7b2b7ef95839bf",
+      "ruby_source_path": "Formula/d/double-conversion.rb",
+      "ruby_source_checksum": {
+        "sha256": "df2638492c069e303b7ec1efadc4d67aa2eb4cfc6bce0ebe56ba3cfbf318dfc1"
+      }
+    }
+  ],
+  "casks": []
+}

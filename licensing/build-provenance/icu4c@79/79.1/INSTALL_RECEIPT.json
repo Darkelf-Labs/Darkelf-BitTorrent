@@ -1,0 +1,71 @@
+{
+  "homebrew_version": "7.0.10-58-g9811f64",
+  "used_options": [],
+  "unused_options": [],
+  "built_as_bottle": true,
+  "poured_from_bottle": true,
+  "loaded_from_api": true,
+  "loaded_from_internal_api": true,
+  "installed_on_request": true,
+  "changed_files": [
+    "bin/icu-config",
+    "lib/icu/79.1/Makefile.inc",
+    "lib/icu/79.1/pkgdata.inc",
+    "lib/pkgconfig/icu-i18n.pc",
+    "lib/pkgconfig/icu-io.pc",
+    "lib/pkgconfig/icu-uc.pc"
+  ],
+  "linkage_files": [
+    "bin/derb",
+    "bin/genbrk",
+    "bin/gencfu",
+    "bin/gencnval",
+    "bin/gendict",
+    "bin/genrb",
+    "bin/icuexportdata",
+    "bin/icuinfo",
+    "bin/makeconv",
+    "bin/pkgdata",
+    "bin/uconv",
+    "lib/libicudata.79.1.dylib",
+    "lib/libicui18n.79.1.dylib",
+    "lib/libicuio.79.1.dylib",
+    "lib/libicutest.79.1.dylib",
+    "lib/libicutu.79.1.dylib",
+    "lib/libicuuc.79.1.dylib",
+    "sbin/genccode",
+    "sbin/gencmn",
+    "sbin/gennorm2",
+    "sbin/gensprep",
+    "sbin/icupkg"
+  ],
+  "binary_relocation_files": [],
+  "time": 1796557247,
+  "source_modified_time": 1792681328,
+  "compiler": "clang",
+  "aliases": [
+    "icu4c"
+  ],
+  "runtime_dependencies": [],
+  "source": {
+    "spec": "stable",
+    "versions": {
+      "stable": "79.1",
+      "head": null,
+      "version_scheme": 0,
+      "compatibility_version": null
+    },
+    "path": "/Users/kevinmoore/Library/Caches/Homebrew/api/internal/packages.arm64_golden_gate.jws.json",
+    "tap_git_head": null,
+    "tap": "homebrew/core"
+  },
+  "arch": "arm64",
+  "built_on": {
+    "os": "Macintosh",
+    "os_version": "macOS 27.0",
+    "cpu_family": "dunno",
+    "xcode": "27.0",
+    "clt": "27.0.0.0.1788430756",
+    "preferred_perl": "5.34"
+  }
+}

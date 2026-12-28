@@ -1,0 +1,194 @@
+{
+  "formulae": [
+    {
+      "name": "glib",
+      "full_name": "glib",
+      "tap": "homebrew/core",
+      "oldnames": [
+        "glib-utils"
+      ],
+      "aliases": [],
+      "versioned_formulae": [],
+      "desc": "Core application library for C",
+      "license": "LGPL-2.1-or-later",
+      "homepage": "https://docs.gtk.org/glib/",
+      "versions": {
+        "stable": "2.90.3",
+        "head": null,
+        "bottle": true
+      },
+      "urls": {
+        "stable": {
+          "url": "https://download.gnome.org/sources/glib/2.90/glib-2.90.3.tar.xz",
+          "tag": null,
+          "revision": null,
+          "using": null,
+          "checksum": "03210c169b2e5f122fd7e12070c7423f4fbf9139cecdeb9c6a11ef4d46773574"
+        }
+      },
+      "patches": [
+        {
+          "strip": "p1",
+          "file": "Patches/glib/hardcoded-paths.diff"
+        }
+      ],
+      "local_patch_checksums": {
+        "Patches/glib/hardcoded-paths.diff": "d846efd0bf62918350da94f850db33b0f8727fece9bfaf8164566e3094e80c97"
+      },
+      "revision": 0,
+      "version_scheme": 0,
+      "compatibility_version": 1,
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "bottle": {
+        "stable": {
+          "rebuild": 0,
+          "root_url": "https://ghcr.io/v2/homebrew/core",
+          "files": {
+            "arm64_golden_gate": {
+              "cellar": "/opt/homebrew/Cellar",
+              "url": "https://ghcr.io/v2/homebrew/core/glib/blobs/sha256:98939d231426a30a1fed00550c4a577cbfa9447dadb99d872e35beef90dedb50",
+              "sha256": "98939d231426a30a1fed00550c4a577cbfa9447dadb99d872e35beef90dedb50"
+            }
+          }
+        }
+      },
+      "pour_bottle_only_if": null,
+      "keg_only": false,
+      "keg_only_reason": null,
+      "options": [],
+      "build_dependencies": [
+        "bison",
+        "gettext",
+        "meson",
+        "ninja",
+        "pkgconf",
+        "python-setuptools",
+        "python@3.15"
+      ],
+      "dependencies": [
+        "pcre2",
+        "gettext"
+      ],
+      "test_dependencies": [
+        "pkgconf"
+      ],
+      "recommended_dependencies": [],
+      "optional_dependencies": [],
+      "no_linkage_dependencies": [],
+      "uses_from_macos": [
+        {
+          "flex": "build"
+        },
+        "libffi",
+        "python"
+      ],
+      "uses_from_macos_bounds": [
+        {},
+        {},
+        {}
+      ],
+      "requirements": [],
+      "conflicts_with": [],
+      "conflicts_with_reasons": [],
+      "link_overwrite": [
+        "bin/gdbus-codegen",
+        "bin/glib-genmarshal",
+        "bin/glib-mkenums",
+        "bin/gtester-report",
+        "share/glib-2.0/codegen",
+        "share/glib-2.0/gdb",
+        "lib/girepository-1.0/GLib-2.0.typelib",
+        "lib/girepository-1.0/GModule-2.0.typelib",
+        "lib/girepository-1.0/GObject-2.0.typelib",
+        "lib/girepository-1.0/Gio-2.0.typelib",
+        "share/gir-1.0/GLib-2.0.gir",
+        "share/gir-1.0/GModule-2.0.gir",
+        "share/gir-1.0/GObject-2.0.gir",
+        "share/gir-1.0/Gio-2.0.gir"
+      ],
+      "caveats": null,
+      "installed": [
+        {
+          "sbom": "/opt/homebrew/Cellar/glib/2.90.2/sbom.spdx.json",
+          "version": "2.90.2",
+          "used_options": [],
+          "built_as_bottle": true,
+          "poured_from_bottle": true,
+          "time": 1796732284,
+          "runtime_dependencies": [
+            {
+              "full_name": "pcre2",
+              "version": "10.49",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "10.49",
+              "declared_directly": true,
+              "compatibility_version": 1
+            },
+            {
+              "full_name": "json-c",
+              "version": "0.19",
+              "revision": 0,
+              "bottle_rebuild": 1,
+              "pkg_version": "0.19",
+              "declared_directly": false,
+              "compatibility_version": 1
+            },
+            {
+              "full_name": "libunistring",
+              "version": "1.5",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "1.5",
+              "declared_directly": false,
+              "compatibility_version": 1
+            },
+            {
+              "full_name": "gettext",
+              "version": "1.0",
+              "revision": 0,
+              "bottle_rebuild": 2,
+              "pkg_version": "1.0",
+              "declared_directly": true,
+              "compatibility_version": 1
+            }
+          ],
+          "installed_on_request": false
+        }
+      ],
+      "linked_keg": "2.90.2",
+      "pinned": false,
+      "outdated": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "post_install_steps": [
+        {
+          "path": {
+            "path": "{{HOMEBREW_PREFIX}}/lib/gio/modules"
+          },
+          "type": "mkdir_p"
+        }
+      ],
+      "post_install_defined": false,
+      "service": null,
+      "tap_git_head": "a8e9abd7a88f16e8acae9ab51b7b2b7ef95839bf",
+      "ruby_source_path": "Formula/g/glib.rb",
+      "ruby_source_checksum": {
+        "sha256": "19673078757f0ea27b381bd0d5c548177dcacdb6e3e475909653de4b907036d0"
+      }
+    }
+  ],
+  "casks": []
+}
