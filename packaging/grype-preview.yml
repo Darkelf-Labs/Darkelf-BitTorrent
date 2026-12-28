@@ -1,0 +1,5 @@
+db:
+  auto-update: true
+  validate-age: true
+  max-allowed-built-age: 120h
+ignore: []
