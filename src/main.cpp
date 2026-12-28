@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 #include "catalog.hpp"
+#include "search_panels.hpp"
 #include "media_catalog.hpp"
 #include "rss_catalog.hpp"
 #include "rss_directory.hpp"
 #include "pdf_catalog.hpp"
 #include "nav_icons.hpp"
+#include "accent_theme.hpp"
+#include "panel_widgets.hpp"
 #include "eta.hpp"
 #include "osint_panel.hpp"
 #include <QElapsedTimer>
@@ -46,7 +49,10 @@
 #include <QDirIterator>
 #include <QPointer>
 #ifdef Q_OS_MACOS
-void darkelfWindowChrome(QWidget *window);
+void darkelfWindowChrome(QWidget *window,const QColor &chrome);
+extern "C" int darkelfBtAppMenu_install(void (*callback)(int)) noexcept;
+extern "C" int darkelfBtAppMenu_accent(const char *hex) noexcept;
+extern "C" void darkelfBtAppMenu_uninstall() noexcept;
 #endif
 
 namespace lt = libtorrent;
@@ -318,6 +324,8 @@ class Window final : public QMainWindow {
     QNetworkAccessManager network{this};
     QStackedWidget *pages=nullptr;
     QListWidget *nav=nullptr;
+    QScrollArea *appearanceScroll=nullptr;
+
     QTableWidget *queue=nullptr,*results=nullptr,*providers=nullptr,*jobs=nullptr;
     QLineEdit *term=nullptr,*directUrl=nullptr;
     QComboBox *scope=nullptr,*category=nullptr;
@@ -897,18 +905,18 @@ class Window final : public QMainWindow {
         else addLink(url);
     }
     void fillProviders() {
-        const QSignalBlocker blocker(scope);auto current=scope->currentData().toString();scope->clear();scope->addItem("All imported torrent providers","external");scope->addItem("Linux Distributions","linux");scope->addItem("RSS feeds only","rss");
+        const QSignalBlocker blocker(scope);auto current=scope->currentData().toString();scope->clear();scope->addItem("All imported torrent providers","external");scope->addItem("RSS feeds only","rss");
         for(const auto &feed:rssFeeds)scope->addItem(feedLabel(feed),"feed:"+feed);
         providers->setRowCount(0);
         for(int i=0;i<catalogs.size();++i){
-            auto &p=catalogs[i];scope->addItem(p.name,QString::number(i));
+            auto &p=catalogs[i];
             int row=providers->rowCount();providers->insertRow(row);put(providers,row,0,p.name);put(providers,row,1,"Native C++");put(providers,row,2,p.endpoint);put(providers,row,3,"Built in");
         }
         for(const auto &p:plugins){
             if(pluginReady(p))scope->addItem(QFileInfo(p).baseName(),"plugin:"+p);
             int row=providers->rowCount();providers->insertRow(row);put(providers,row,0,QFileInfo(p).baseName());put(providers,row,1,"External Python");put(providers,row,2,p);put(providers,row,3,!isManagedPlugin(p)?"Needs local copy":disabledPlugins.contains(p)?"Disabled":cooldown.value(p)>QDateTime::currentSecsSinceEpoch()?providerIssue.value(p,"Cooling down"):"Enabled");
         }
-        for(const auto &p:QList<Provider>{{"Gutenberg / Gutendex","https://gutendex.com/books/","Books and Comics"},{"Internet Archive","https://archive.org/advancedsearch.php","Books and Comics"},{"Wikimedia Commons","https://commons.wikimedia.org/w/api.php","Books / Video"},{"arXiv PDF","https://export.arxiv.org/api/query","PDF Documents"},{"Europe PMC PDF","https://www.ebi.ac.uk/europepmc/webservices/rest/search","PDF Documents"},{"YouTube Data API","https://youtube.googleapis.com/youtube/v3/search","Video and YouTube"}}){
+        for(const auto &p:QList<Provider>{{"Gutenberg / Gutendex","https://gutendex.com/books/","Books and Comics"},{"Internet Archive","https://archive.org/advancedsearch.php","Books and Comics"},{"Wikipedia articles","https://en.wikipedia.org/w/api.php","Offline Wikipedia / PDF"},{"Wikimedia Commons","https://commons.wikimedia.org/w/api.php","Books / Video / PDF"},{"arXiv PDF","https://export.arxiv.org/api/query","PDF Documents"},{"Europe PMC PDF","https://www.ebi.ac.uk/europepmc/webservices/rest/search","PDF Documents"},{"YouTube Data API","https://youtube.googleapis.com/youtube/v3/search","Video and YouTube"}}){
             int row=providers->rowCount();providers->insertRow(row);put(providers,row,0,p.name);put(providers,row,1,"Native C++");put(providers,row,2,p.endpoint);put(providers,row,3,p.name=="YouTube Data API"?"API key":"Built in");
         }
         for(const auto &feed:rssFeeds){
@@ -994,6 +1002,11 @@ class Window final : public QMainWindow {
         auto revision=p.revision;
         if(mode=="arxiv")p.lastArxiv=QDateTime::currentMSecsSinceEpoch();
         auto req=request(url);req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::SameOriginRedirectPolicy);
+        if(url.host()=="commons.wikimedia.org"){
+            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.0 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.0 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setRawHeader("Accept","application/json");
+        }
         req.setMaximumRedirectsAllowed(3);req.setTransferTimeout(attempt?30000:20000);
         if(mode=="youtube")req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);
         if(mode=="youtube")req.setRawHeader("X-goog-api-key",p.key->text().trimmed().toUtf8());
@@ -1029,7 +1042,20 @@ class Window final : public QMainWindow {
                 QJsonParseError error;auto doc=QJsonDocument::fromJson(*bytes,&error);
                 reply->deleteLater();
                 if(error.error!=QJsonParseError::NoError||!doc.isObject()||doc.object().contains("error")){
-                    p.status->setText("Catalogue returned an invalid or error response.");return;
+                    const auto apiError=doc.object().value("error").toObject();
+                    const QString detail=apiError.isEmpty()?error.errorString():
+                        apiError.value("code").toString()+": "+apiError.value("info").toString();
+                    // Retry a smaller Commons batch without the optional extmetadata filter.
+                    // Do not retry access or rate-limit errors.
+                    const auto code=apiError.value("code").toString();
+                    if(mode=="commons"&&!attempt&&!code.contains("ratelimit",Qt::CaseInsensitive)
+                        &&!code.contains("permission",Qt::CaseInsensitive)&&!code.contains("blocked",Qt::CaseInsensitive)){
+                        QUrl retry=url;QUrlQuery q(retry);
+                        q.removeAllQueryItems("iiextmetadatafilter");q.removeAllQueryItems("gsrlimit");q.addQueryItem("gsrlimit","8");
+                        retry.setQuery(q);mediaRequest(p,retry,mode,archivePage,append,id,1);return;
+                    }
+                    const QString message=url.host()+": "+(detail.isEmpty()?QString("Invalid catalogue response."):detail);
+                    p.status->setText(message);log(message);return;
                 }
                 if(mode=="gut")batch=gutenberg(doc.object());
                 else if(mode=="archive")batch=archiveItems(doc.object(),archivePage);
@@ -1133,6 +1159,7 @@ class Window final : public QMainWindow {
         p.status=new QLabel(pdf?"Search public and openly available PDF documents. Select a source or paste an authorized direct PDF link.":video?"Search downloadable public-domain videos, or search YouTube.":"Search downloadable books and comics from open catalogues.");
         p.status->setTextFormat(Qt::PlainText);p.status->setWordWrap(true);v->addWidget(p.status);
         p.table=table({"Title","Creator / channel","Format","Rights / access","Provider"});
+        darkelf::searchui::adjustable(p.table);
         p.table->setColumnWidth(1,pdf?140:170);p.table->setColumnWidth(2,pdf?80:95);p.table->setColumnWidth(3,pdf?135:175);p.table->setColumnWidth(4,pdf?125:145);v->addWidget(p.table,1);
         row=new QHBoxLayout;button("Copy source",row,[&p]{int i=p.table->currentRow();if(i>=0&&i<p.rows.size()){QApplication::clipboard()->setText(p.rows.at(i).source.toString());p.status->setText("Source URL copied.");}});
         button("Download queue",row,[this]{nav->setCurrentRow(4);});row->addStretch();
@@ -1164,6 +1191,17 @@ class Window final : public QMainWindow {
         auto *brand=new QLabel("Darkelf BitTorrent");brand->setObjectName("brand");tv->addWidget(brand);
         tv->addStretch();auto *openFolder=new QPushButton("Open Downloads");
         connect(openFolder,&QPushButton::clicked,this,[this]{QDesktopServices::openUrl(QUrl::fromLocalFile(folder));});tv->addWidget(openFolder);
+        auto *menuButton=new QPushButton("Menu");
+        menuButton->setObjectName("darkelfFallbackMenu");
+        auto *appMenu=new QMenu(menuButton);
+        for(const auto &entry:QList<QPair<QString,int>>{
+            {"About Darkelf BitTorrent",1},{"Settings…",2},{"License & Attribution",3},
+            {"GitHub Repository",5},{"Quit Darkelf BitTorrent",6}}){
+            if(entry.second==3||entry.second==6)appMenu->addSeparator();
+            auto *action=appMenu->addAction(entry.first);
+            connect(action,&QAction::triggered,this,[this,code=entry.second]{appMenuAction(code);});
+        }
+        menuButton->setMenu(appMenu);tv->addWidget(menuButton);
         shell->addWidget(top);
         auto *body=new QWidget;auto *outer=new QHBoxLayout(body);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);shell->addWidget(body,1);
         auto *rail=new QWidget;rail->setObjectName("rail");rail->setFixedWidth(236);auto *rv=new QVBoxLayout(rail);rv->setContentsMargins(12,16,12,12);
@@ -1171,15 +1209,19 @@ class Window final : public QMainWindow {
         nav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         nav->setIconSize(QSize(20,20));nav->setTextElideMode(Qt::ElideRight);
         nav->setUniformItemSizes(true);nav->setSpacing(1);
+        nav->setMouseTracking(true);nav->viewport()->setMouseTracking(true);
         using NI=darkelf::NavIcon;
         const QList<QPair<QString,NI>> links{
             {"Transfers",NI::Transfer},{"Torrent Search",NI::Search},{"Offline Wikipedia",NI::Globe},
             {"Linux Distributions",NI::Disc},{"Direct Downloads",NI::Download},{"Search Providers",NI::Providers},
             {"Settings",NI::Settings},{"Execution Log",NI::Log},{"RSS Feeds",NI::Rss},
             {"Books and Comics",NI::Books},{"PDF Documents",NI::Pdf},{"Video and YouTube",NI::Video},
-            {"Create Torrent",NI::Create},{"OSINT Research",NI::Osint}};
+            {"Create Torrent",NI::Create},{"OSINT Research",NI::Osint},{"About",NI::Info}};
         for(const auto &entry:links){
-            auto *item=new QListWidgetItem(darkelf::navIcon(entry.second),entry.first,nav);
+            const auto accentId=settings.value("Appearance/Accent","violet").toString();
+            auto *item=new QListWidgetItem(darkelf::navIcon(entry.second,darkelf::accentInk(accentId),
+                darkelf::accentTint(QColor("#100d15"),accentId)),entry.first,nav);
+            item->setData(Qt::UserRole,static_cast<int>(entry.second));
             item->setToolTip(entry.first);
         }
         rv->addWidget(nav,1);
@@ -1217,14 +1259,41 @@ class Window final : public QMainWindow {
             if(active)stopSearch();
             seen.clear();results->setRowCount(0);searchStatus->setText("Enter a search term or * to browse a catalogue.");
         });
-        page("Offline Wikipedia",&v);
-        auto *hint=new QLabel("Browse Kiwix ZIM archives by language, topic or edition. Use * to list matching collections. ZIM files open in a Kiwix reader.");hint->setWordWrap(true);v->addWidget(hint);
-        row=new QHBoxLayout;auto *zimTerm=new QLineEdit;zimTerm->setPlaceholderText("Topic, language, edition or *");row->addWidget(zimTerm,1);
-        button("Search ZIM archives",row,[this,zimTerm]{nav->setCurrentRow(1);if(active)stopSearch();scope->setCurrentIndex(scope->findData("0"));term->setText(zimTerm->text().trimmed().isEmpty()?"*":zimTerm->text());search();},true);v->addLayout(row);
-        auto *wiki=new QLineEdit;wiki->setPlaceholderText("Wikipedia article title (English)");v->addWidget(wiki);
-        row=new QHBoxLayout;button("Open article for PDF export",row,[wiki]{QUrl u("https://en.wikipedia.org/wiki/");u.setPath("/wiki/"+wiki->text().trimmed().replace(' ','_'));QDesktopServices::openUrl(u);});row->addStretch();v->addLayout(row);v->addStretch();
-        page("Linux Distributions",&v);hint=new QLabel("Official Ubuntu and Debian torrent catalogues. Filter by architecture in Search.");hint->setWordWrap(true);v->addWidget(hint);
-        row=new QHBoxLayout;button("Browse Linux torrents",row,[this]{nav->setCurrentRow(1);if(active)stopSearch();scope->setCurrentIndex(scope->findData("linux"));term->setText("*");search();},true);row->addStretch();v->addLayout(row);v->addStretch();
+        // DARKELF_DEDICATED_SEARCH_V1
+        auto *wikiPage=page("Offline Wikipedia",&v);
+        auto *wikiModes=new QHBoxLayout;
+        auto *articlesMode=new QPushButton("Wikipedia Articles");
+        auto *archivesMode=new QPushButton("ZIM Archives");
+        articlesMode->setObjectName("primary");
+        wikiModes->addWidget(articlesMode);wikiModes->addWidget(archivesMode);wikiModes->addStretch();v->addLayout(wikiModes);
+        auto *wikiViews=new QStackedWidget;v->addWidget(wikiViews,1);
+        wikiViews->addWidget(new darkelf::searchui::WikiArticles([this]{return folder;}));
+        QList<darkelf::searchui::Endpoint> zimSources,linuxSources;
+        for(const auto &p:catalogs){
+            darkelf::searchui::Endpoint endpoint{p.name,p.endpoint,p.kind};
+            if(p.kind=="zim")zimSources.append(endpoint);
+            else if(p.kind=="torrent")linuxSources.append(endpoint);
+        }
+        auto *zimView=new QWidget;auto *zimLayout=new QVBoxLayout(zimView);zimLayout->setContentsMargins(0,0,0,0);
+        auto catalogueDownload=[this](QUrl url,QString name,QString kind){
+            if(kind=="zim")download(url,name,false,true);
+            else addLink(url.toString(QUrl::FullyEncoded));
+        };
+        zimLayout->addWidget(new darkelf::searchui::CataloguePanel(zimSources,true,catalogueDownload),1);
+        auto *kiwixRow=new QHBoxLayout;
+        auto *kiwixStatus=new QLabel;kiwixStatus->setWordWrap(true);kiwixStatus->setTextFormat(Qt::PlainText);kiwixRow->addWidget(kiwixStatus,1);
+        button("Open local ZIM in Kiwix",kiwixRow,[this,wikiPage,kiwixStatus]{darkelf::searchui::openKiwix(wikiPage,kiwixStatus,folder);});
+        zimLayout->addLayout(kiwixRow);wikiViews->addWidget(zimView);
+        auto wikiMode=[wikiViews,articlesMode,archivesMode](int index){
+            wikiViews->setCurrentIndex(index);
+            articlesMode->setObjectName(index==0?"primary":"");
+            archivesMode->setObjectName(index==1?"primary":"");
+            for(auto *b:{articlesMode,archivesMode}){b->style()->unpolish(b);b->style()->polish(b);b->update();}
+        };
+        connect(articlesMode,&QPushButton::clicked,this,[wikiMode]{wikiMode(0);});
+        connect(archivesMode,&QPushButton::clicked,this,[wikiMode]{wikiMode(1);});
+        page("Linux Distributions",&v);
+        v->addWidget(new darkelf::searchui::CataloguePanel(linuxSources,false,catalogueDownload),1);
         page("Direct Downloads",&v);row=new QHBoxLayout;directUrl=new QLineEdit;directUrl->setPlaceholderText("HTTPS file URL (ZIM, PDF, EPUB, comics, video)");row->addWidget(directUrl,1);button("Save file",row,[this]{download(QUrl(directUrl->text().trimmed(),QUrl::StrictMode));},true);v->addLayout(row);
         directStatus=new QLabel("Downloads save automatically to the destination in Settings.");v->addWidget(directStatus);jobs=table({"File","Status","Progress","Destination","Speed","ETA"});v->addWidget(jobs,1);
         page("Search Providers",&v);providers=table({"Provider","Implementation","Source","Status"});v->addWidget(providers,1);
@@ -1250,7 +1319,60 @@ class Window final : public QMainWindow {
                 disabledPlugins.removeAll(plugins.at(i));plugins.removeAt(i);settings.setValue("disabledPlugins",disabledPlugins);settings.setValue("plugins",plugins);fillProviders();
             }
         });button("Clear cooldowns",row,[this]{cooldown.clear();providerIssue.clear();fillProviders();log("Provider cooldowns cleared. Select a provider for a manual retry.");});row->addStretch();v->addLayout(row);fillProviders();
-        page("Settings",&v);auto *form=new QFormLayout;v->addLayout(form);
+        page("Settings",&v);
+        auto *settingsScroll=new QScrollArea;
+        appearanceScroll=settingsScroll;
+        settingsScroll->setWidgetResizable(true);
+        settingsScroll->setFrameShape(QFrame::NoFrame);
+        auto *settingsBody=new QWidget;
+        auto *settingsOuter=new QHBoxLayout(settingsBody);
+        settingsOuter->setContentsMargins(0,0,12,0);
+        auto *settingsContent=new QWidget;
+        settingsContent->setMaximumWidth(920);
+        auto *settingsCards=new QVBoxLayout(settingsContent);
+        settingsCards->setContentsMargins(0,0,0,0);settingsCards->setSpacing(12);
+        settingsOuter->addWidget(settingsContent,1);settingsOuter->addStretch();
+        settingsScroll->setWidget(settingsBody);
+        v->addWidget(settingsScroll,1);
+        auto *form=darkelf::settingsForm(settingsCards,"Appearance");
+        // Same 2x5 palette as Shadow, scaled to 32px for this workspace.
+        auto *accentPicker=new QWidget;
+        accentPicker->setObjectName("accentPicker");
+        accentPicker->setAutoFillBackground(false);
+        accentPicker->setSizePolicy(QSizePolicy::Maximum,QSizePolicy::Preferred);
+        auto *accentLayout=new QVBoxLayout(accentPicker);
+        accentLayout->setContentsMargins(0,0,0,0);accentLayout->setSpacing(6);
+        auto *colorGrid=new QGridLayout;
+        colorGrid->setHorizontalSpacing(8);colorGrid->setVerticalSpacing(8);
+        auto *colorGroup=new QButtonGroup(accentPicker);colorGroup->setExclusive(true);
+        const auto selectedId=QString::fromLatin1(darkelf::accentPreset(settings.value("Appearance/Accent","violet").toString()).id);
+        int colorIndex=0;
+        for(const auto &preset:darkelf::accents){
+            const QString id=QString::fromLatin1(preset.id);
+            auto *swatch=new darkelf::AccentCircle(QColor(darkelf::accentHex(id)),accentPicker);
+            swatch->setAccessibleName(QString::fromLatin1(preset.name));
+            swatch->setToolTip(QString::fromLatin1(preset.name)+" · "+darkelf::accentHex(id));
+            colorGroup->addButton(swatch,colorIndex);
+            swatch->setChecked(id==selectedId);
+            colorGrid->addWidget(swatch,colorIndex/5,colorIndex%5,Qt::AlignCenter);
+            ++colorIndex;
+            connect(swatch,&QAbstractButton::clicked,this,[this,id]{
+                settings.setValue("Appearance/Accent",id);settings.sync();
+                darkelf::applyAccent(*qApp,id);
+                for(int j=0;j<nav->count();++j){
+                    auto *item=nav->item(j);
+                    item->setIcon(darkelf::navIcon(static_cast<darkelf::NavIcon>(item->data(Qt::UserRole).toInt()),
+                        darkelf::accentInk(id),darkelf::accentTint(QColor("#100d15"),id)));
+                }
+#ifdef Q_OS_MACOS
+                darkelfBtAppMenu_accent(darkelf::accentHex(id).toUtf8().constData());
+                darkelfWindowChrome(this,darkelf::chromeColor(id));
+#endif
+            });
+        }
+        accentLayout->addLayout(colorGrid);
+        form->addRow("Accent Color",accentPicker);
+        form=darkelf::settingsForm(settingsCards,"Download Location");
         auto *path=new QLineEdit(folder);
         row=new QHBoxLayout;row->addWidget(path,1);button("Apply",row,[this,path]{auto d=path->text().trimmed();if(QDir::isAbsolutePath(d)&&QDir().mkpath(d)&&QFileInfo(d).isWritable()){folder=d;settings.setValue("folder",d);log("Download folder: "+d);}else log("Enter a writable absolute folder path.");});form->addRow("Download folder",row);
         row=new QHBoxLayout;button("Use Downloads",row,[this,path]{
@@ -1258,18 +1380,24 @@ class Window final : public QMainWindow {
             if(d.isEmpty()||!QDir().mkpath(d)){log("Cannot access the Downloads folder.");return;}
             folder=d;path->setText(d);settings.setValue("folder",d);settings.sync();log("Download folder: "+d);
         });row->addStretch();form->addRow("Automatic destination",row);
-        auto *downloadNote=new QLabel("New downloads use this folder automatically. Existing transfers retain their original location.");downloadNote->setWordWrap(true);form->addRow(downloadNote);
+        auto *downloadNote=darkelf::panelNote("New downloads use this folder automatically. Existing transfers retain their original location.");downloadNote->setWordWrap(true);form->addRow(downloadNote);
+        form=darkelf::settingsForm(settingsCards,"Search Plugins");
         auto *py=new QLineEdit(python);form->addRow("Python plugin runner",py);connect(py,&QLineEdit::editingFinished,this,[this,py]{python=py->text().trimmed();settings.setValue("python",python);});
+        form=darkelf::settingsForm(settingsCards,"Bandwidth");
         auto *down=new QSpinBox;down->setRange(0,100000);down->setSuffix(" KiB/s");down->setSpecialValueText("Unlimited");down->setValue(settings.value("down",0).toInt());
-        auto *up=new QSpinBox;up->setRange(0,100000);up->setSuffix(" KiB/s");up->setSpecialValueText("Unlimited");up->setValue(settings.value("up",0).toInt());form->addRow("Download limit",down);form->addRow("Upload limit",up);
+        auto *up=new QSpinBox;up->setRange(0,100000);up->setSuffix(" KiB/s");up->setSpecialValueText("Unlimited");up->setValue(settings.value("up",0).toInt());
+        down->setMaximumWidth(250);up->setMaximumWidth(250);
+        form->addRow("Download limit",down);form->addRow("Upload limit",up);
         auto limits=[this,up,down]{lt::settings_pack p;p.set_int(lt::settings_pack::download_rate_limit,down->value()*1024);p.set_int(lt::settings_pack::upload_rate_limit,up->value()*1024);engine.apply_settings(p);settings.setValue("up",up->value());settings.setValue("down",down->value());};
         connect(up,&QSpinBox::valueChanged,this,[limits](int){limits();});connect(down,&QSpinBox::valueChanged,this,[limits](int){limits();});limits();
+        form=darkelf::settingsForm(settingsCards,"Network & Privacy");
         auto *encryption=new QComboBox;
         encryption->addItem("Compatible — prefer encrypted peers",false);
         encryption->addItem("Strict — require peer encryption",true);
         encryption->setCurrentIndex(settings.value("strictPeerEncryption",false).toBool()?1:0);
+        encryption->setMaximumWidth(470);
         form->addRow("Peer protocol",encryption);
-        auto *encNote=new QLabel("Legacy BitTorrent protocol encryption, not anonymity or file encryption. Strict mode can reduce peer availability; restart to apply.");
+        auto *encNote=darkelf::panelNote("Legacy BitTorrent protocol encryption, not anonymity or file encryption. Strict mode can reduce peer availability; restart to apply.");
         encNote->setWordWrap(true);form->addRow(encNote);
         connect(encryption,&QComboBox::currentIndexChanged,this,[this,encryption](int){
             settings.setValue("strictPeerEncryption",encryption->currentData().toBool());
@@ -1278,7 +1406,7 @@ class Window final : public QMainWindow {
         auto *localDiscovery=new QCheckBox("Enable local peer discovery (LAN)");
         localDiscovery->setChecked(settings.value("localPeerDiscovery",false).toBool());
         form->addRow("Local network",localDiscovery);
-        auto *localNote=new QLabel("Off by default. Enable only to discover peers on a trusted local network. Restart to apply. Internet peer discovery remains available.");
+        auto *localNote=darkelf::panelNote("Off by default. Enable only to discover peers on a trusted local network. Restart to apply. Internet peer discovery remains available.");
         localNote->setWordWrap(true);form->addRow(localNote);
         connect(localDiscovery,&QCheckBox::toggled,this,[this](bool enabled){
             settings.setValue("localPeerDiscovery",enabled);settings.sync();
@@ -1290,8 +1418,9 @@ class Window final : public QMainWindow {
             settings.setValue("sessionLogging",enabled);
             if(!enabled&&logView){logView->clear();statusBar()->clearMessage();}
         });
-        auto *privacyNote=new QLabel("Execution logs are memory-only and cleared on exit. Transfer queue and preferences remain saved.");
+        auto *privacyNote=darkelf::panelNote("Execution logs are memory-only and cleared on exit. Transfer queue and preferences remain saved.");
         privacyNote->setWordWrap(true);form->addRow(privacyNote);
+        settingsCards->addStretch();
         v->addStretch();page("Execution Log",&v);
         row=new QHBoxLayout;auto *sessionNotice=new QLabel("Session only · automatically cleared on exit");row->addWidget(sessionNotice,1);
         button("Clear log",row,[this]{logView->clear();statusBar()->clearMessage();});v->addLayout(row);
@@ -1360,15 +1489,75 @@ class Window final : public QMainWindow {
         creationForm->addRow("Source",source);creationForm->addRow("Tracker",tracker);creationForm->addRow("Output",dest);
         row=new QHBoxLayout;button("Create Torrent",row,[this,source,tracker,dest]{createTorrent(source->text(),tracker->text(),dest->text());},true);row->addStretch();v->addLayout(row);v->addStretch();
         page("OSINT Research",&v);v->addWidget(new darkelf::OsintPanel,1);
+        page("About",&v);
+        auto *aboutScroll=new QScrollArea;
+        aboutScroll->setWidgetResizable(true);aboutScroll->setFrameShape(QFrame::NoFrame);
+        auto *aboutBody=new QWidget;
+        auto *aboutOuter=new QHBoxLayout(aboutBody);
+        aboutOuter->setContentsMargins(0,0,12,0);
+        auto *aboutContent=new QWidget;aboutContent->setMaximumWidth(920);
+        auto *aboutCards=new QVBoxLayout(aboutContent);
+        aboutCards->setContentsMargins(0,0,0,0);aboutCards->setSpacing(12);
+        aboutOuter->addWidget(aboutContent,1);aboutOuter->addStretch();
+        aboutScroll->setWidget(aboutBody);v->addWidget(aboutScroll,1);
+
+        auto *hero=darkelf::panelCard(aboutCards,QString(),true);
+        auto *heroRow=new QHBoxLayout;heroRow->setSpacing(18);
+        QIcon brandIcon=QApplication::windowIcon();
+        if(brandIcon.isNull())brandIcon=QIcon(":/branding/application.png");
+        if(!brandIcon.isNull()){
+            auto *logo=new QLabel;
+            logo->setFixedSize(84,84);logo->setAlignment(Qt::AlignCenter);
+            logo->setPixmap(brandIcon.pixmap(QSize(80,80),devicePixelRatioF()));
+            heroRow->addWidget(logo,0,Qt::AlignVCenter);
+        }
+        auto *brandText=new QVBoxLayout;brandText->setSpacing(5);
+        auto *product=new QLabel("Darkelf BitTorrent");product->setObjectName("aboutProduct");
+        brandText->addWidget(product);
+        auto *version=new QLabel("Version "+QCoreApplication::applicationVersion());
+        version->setObjectName("aboutVersion");brandText->addWidget(version,0,Qt::AlignLeft);
+        brandText->addWidget(darkelf::panelNote("Independent native BitTorrent and download client."));
+        brandText->addWidget(darkelf::panelNote("Darkelf Labs · Dr. Kevin Moore"));
+        heroRow->addLayout(brandText,1);hero->addLayout(heroRow);
+
+        auto *runtime=darkelf::settingsForm(aboutCards,"Runtime",true);
+        runtime->addRow("Application",darkelf::runtimeValue(QCoreApplication::applicationVersion()));
+        runtime->addRow("Qt",darkelf::runtimeValue(QString::fromLatin1(qVersion())));
+        runtime->addRow("libtorrent",darkelf::runtimeValue(QString::fromLatin1(lt::version())));
+        runtime->addRow("Architecture",darkelf::runtimeValue(QSysInfo::currentCpuArchitecture()));
+        runtime->addRow("Platform",darkelf::runtimeValue(QSysInfo::prettyProductName()));
+        auto *license=darkelf::panelCard(aboutCards,"License & Attribution",true);
+        license->addWidget(darkelf::panelNote("Application source: LGPL-3.0-only. Third-party dependencies retain their respective licenses."));
+        auto *aboutLinks=new QHBoxLayout;
+        button("License",aboutLinks,[]{QDesktopServices::openUrl(QUrl("https://github.com/Darkelf-Labs/Darkelf-BitTorrent/blob/main/LICENSE"));});
+        button("Third-party Notices",aboutLinks,[]{QDesktopServices::openUrl(QUrl("https://github.com/Darkelf-Labs/Darkelf-BitTorrent/blob/main/THIRD_PARTY_NOTICES.md"));});
+        button("GitHub Repository",aboutLinks,[]{QDesktopServices::openUrl(QUrl("https://github.com/Darkelf-Labs/Darkelf-BitTorrent"));});
+        aboutLinks->addStretch();license->addLayout(aboutLinks);
+        aboutCards->addStretch();
+
+        darkelf::searchui::adjustable(results);
         connect(nav,&QListWidget::currentRowChanged,this,[this](int index){
             pages->setCurrentIndex(index);
             if(index==1){if(active)stopSearch();rssMode=false;scope->setCurrentIndex(scope->findData("external"));category->setCurrentIndex(0);searchHeading->setText("Torrent Search");}
         });nav->setCurrentRow(0);
     }
 public:
+    void appMenuAction(int action) {
+        if(action==6){close();return;}
+        if(action==5){QDesktopServices::openUrl(QUrl("https://github.com/Darkelf-Labs/Darkelf-BitTorrent"));return;}
+        if(action==1||action==2||action==3){
+            if(isMinimized())showNormal();
+            else if(!isVisible())show();
+            raise();activateWindow();
+            nav->setCurrentRow(action==2?6:14);
+            if(action==2)QTimer::singleShot(0,this,[this]{
+                if(appearanceScroll)appearanceScroll->verticalScrollBar()->setValue(0);
+            });
+        }
+    }
     Window() {
         storage=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(storage+"/metadata");
-        folder=settings.value("folder",QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).toString();QDir().mkpath(folder);
+        folder=settings.value("folder",QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).toString();
         python=settings.value("python",QStandardPaths::findExecutable("python3")).toString();if(python.isEmpty())python="python3";
         plugins=settings.value("plugins").toStringList();plugins.removeIf([](const QString &p){return QFileInfo(p).baseName().contains("jackett",Qt::CaseInsensitive);});
         disabledPlugins=settings.value("disabledPlugins").toStringList();
@@ -1397,6 +1586,15 @@ public:
         statusBar()->clearMessage();
     }
 };
+#ifdef Q_OS_MACOS
+static QPointer<Window> darkelfMenuWindow;
+static void darkelfMenuDispatch(int action) {
+    if(darkelfMenuWindow)
+        QTimer::singleShot(0,darkelfMenuWindow.data(),[action]{
+            if(darkelfMenuWindow)darkelfMenuWindow->appMenuAction(action);
+        });
+}
+#endif
 int main(int argc,char **argv) {
     QApplication app(argc,argv);
     app.setWindowIcon(QIcon(QStringLiteral(":/branding/application.png")));
@@ -1405,7 +1603,7 @@ int main(int argc,char **argv) {
     QApplication::setStyle("Fusion");
     const auto storage=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(storage);
     QLockFile lock(storage+"/instance.lock");if(!lock.tryLock(100)){QMessageBox::information(nullptr,"Darkelf BitTorrent","Another Darkelf instance is running.");return 1;}
-    app.setStyleSheet(R"(
+    darkelf::accentBaseStyle()=QString::fromUtf8(R"(
         QWidget { background:#09090c;color:#eeeaf3;font-size:14px; }
         QWidget#mainSurface,QWidget#workspace { background:#09090c; }
         QWidget#topbar { background:#100d15;border-bottom:1px solid #33243f; }
@@ -1441,9 +1639,36 @@ int main(int argc,char **argv) {
         QScrollBar::handle:horizontal { background:#74508e;border-radius:5px;min-width:28px; }
         QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal { width:0px; }
     )");
+    {
+        QSettings preferences;
+        if(!preferences.value("Appearance/VioletDefaultV1",false).toBool()){
+            const auto prior=preferences.value("Appearance/Accent").toString();
+            if(prior.isEmpty() || prior==QStringLiteral("purple"))
+                preferences.setValue("Appearance/Accent",QStringLiteral("violet"));
+            preferences.setValue("Appearance/VioletDefaultV1",true);
+            preferences.sync();
+        }
+    }
+    darkelf::applyAccent(app,QSettings().value("Appearance/Accent","violet").toString());
     Window w;w.show();
 #ifdef Q_OS_MACOS
-    darkelfWindowChrome(&w);
+    darkelfWindowChrome(&w,darkelf::chromeColor(QSettings().value("Appearance/Accent","violet").toString()));
+    darkelfMenuWindow=&w;
+    const auto installMenu=[&w]{
+        if(!darkelfMenuWindow)return;
+        const auto id=QSettings().value("Appearance/Accent","violet").toString();
+        darkelfWindowChrome(&w,darkelf::chromeColor(id));
+        darkelfBtAppMenu_accent(darkelf::accentHex(id).toUtf8().constData());
+        const bool nativeReady=darkelfBtAppMenu_install(darkelfMenuDispatch)!=0;
+        if(auto *fallback=w.findChild<QPushButton*>("darkelfFallbackMenu"))fallback->setVisible(!nativeReady);
+    };
+    QTimer::singleShot(0,&w,installMenu);
+    QObject::connect(&app,&QGuiApplication::focusWindowChanged,&w,[&w,installMenu](QWindow*){
+        QTimer::singleShot(0,&w,installMenu);
+    });
+    QObject::connect(&app,&QCoreApplication::aboutToQuit,&w,[]{
+        darkelfMenuWindow.clear();darkelfBtAppMenu_uninstall();
+    });
 #endif
     if(app.arguments().contains("--smoke"))QTimer::singleShot(1500,&app,&QCoreApplication::quit);
     return app.exec();
