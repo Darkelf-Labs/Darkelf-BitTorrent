@@ -159,7 +159,9 @@ def generate(work, platform):
         "platform": platform,
         "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
         "sbom_detected_component_count": len(components),
-        "sbom_scope": stage_rel,
+        "sbom_scope": ("linux-runtime-scan (staged DEB and installed dependency metadata)"
+                       if platform == "linux" and (out / "linux-runtime-packages.json").is_file()
+                       else stage_rel),
         "workflow": metadata,
         "subjects": subjects,
         "limitations": [

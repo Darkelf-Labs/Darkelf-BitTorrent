@@ -95,14 +95,18 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev libtorrent-rasterbar-dev dpkg-dev
+          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev libtorrent-rasterbar-dev dpkg-dev python3-apt
       - name: Build and package
         run: bash packaging/package-linux.sh
       # BEGIN DARKELF SUPPLY CHAIN linux
+      - name: Capture installed Linux runtime dependency metadata
+        run: |
+          /usr/bin/python3 packaging/test_linux_runtime_sbom.py
+          /usr/bin/python3 packaging/linux-runtime-sbom.py prepare build-packaging
       - name: Generate staged payload CycloneDX SBOM
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
-          path: "build-packaging/deb"
+          path: "build-packaging/linux-runtime-scan"
           format: cyclonedx-json
           output-file: build-packaging/output/sbom.cdx.json
           syft-version: v1.54.0
@@ -110,7 +114,9 @@ jobs:
           upload-release-assets: false
           dependency-snapshot: false
       - name: Record and verify preview integrity
-        run: python3 packaging/supply-chain.py generate linux
+        run: |
+          python3 packaging/linux-runtime-sbom.py verify build-packaging/output
+          python3 packaging/supply-chain.py generate linux
       # END DARKELF SUPPLY CHAIN linux
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
