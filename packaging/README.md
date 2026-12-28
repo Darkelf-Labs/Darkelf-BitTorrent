@@ -8,6 +8,14 @@ a package inventory. Existing native/security workflows are not altered.
 
 - macOS: DMG, native runner architecture, Qt deployment and dylib audit,
   ad-hoc code signature only. Not Developer ID signed or notarized.
+  The app icon and mounted volume icon are embedded; the standalone DMG's
+  Finder icon is attached as macOS resource-fork metadata. Direct uploads
+  may strip this metadata. An optional macOS metadata-preserving ZIP from
+  the local release workflow retains the pre-mount icon when extracted with
+  Archive Utility or ditto. The raw DMG remains independently installable.
+  Qt deployment is restricted to the required native Widgets/Cocoa and
+  system TLS plug-ins plus supported QtBase image/style/network plug-ins.
+  Unresolved Mach-O imports remain fatal.
 - Windows: x64 per-user NSIS installer, Qt deployment and recursive DLL import
   inspection. The package is unsigned. The uninstall script removes installed
   files and its shortcut, not user downloads or AppData.

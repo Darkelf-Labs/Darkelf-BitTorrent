@@ -34,7 +34,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 # Include the icon at image creation to ensure the writable image has room.
 cp "$ICON" "$STAGE/.VolumeIcon.icns"
-hdiutil create -volname 'Darkelf BitTorrent Preview' -srcfolder "$STAGE" \
+hdiutil create -volname 'Darkelf BitTorrent' -srcfolder "$STAGE" \
   -fs HFS+ -format UDRW "$RW"
 hdiutil attach "$RW" -nobrowse -owners off -mountpoint "$MOUNT"
 attached=1
@@ -53,4 +53,10 @@ cmp -s "$ICON" "$MOUNT/.VolumeIcon.icns"
 [[ "$("$GETFILEINFO" -a C "$MOUNT")" == 1 ]]
 hdiutil detach "$MOUNT"
 attached=0
-echo "Verified branded compressed DMG volume: $DMG"
+# Apply the same disk artwork to the Finder file itself. The image's data
+# fork remains unchanged; Finder custom icon metadata is external to it.
+xcrun swift "$(dirname "$0")/set-dmg-file-icon.swift" "$DMG" "$ICON"
+[[ "$("$GETFILEINFO" -a C "$DMG")" == 1 ]]
+xattr -p com.apple.ResourceFork "$DMG" >/dev/null
+hdiutil verify "$DMG"
+echo "Verified branded compressed DMG volume and local Finder file icon: $DMG"
