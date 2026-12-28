@@ -75,7 +75,15 @@ jobs:
             2> security-reports/cppcheck.xml
       - name: Python security report
         run: |
-          bandit -ll -ii -f json -o security-reports/bandit.json --exit-zero plugin_host.py
+          status=0
+          bandit -ll -ii -f json -o security-reports/bandit.json plugin_host.py || status=$?
+
+          if [ "$status" -gt 1 ]; then
+            echo "Bandit execution error: $status"
+            exit "$status"
+          fi
+
+          python3 -c 'import json; r=json.load(open("security-reports/bandit.json")); assert not r.get("errors"), "Bandit reported scan errors"; print("Bandit report validated")'
       - name: Gate high-severity, high-confidence findings
         run: bandit -lll -iii plugin_host.py
       - name: Python provider fixture checks
