@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2
+
+- Add third-party dependency licensing documentation.
+- Embed licensing notices within the macOS application bundle.
+- Add dependency source checksum verification.
+- Preserve Homebrew build provenance and dependency patches.
+- Add preliminary automated licensing validation.
+- Update application version and HTTP user-agent identifiers.
+
 ## 0.1.1
 
 - Violet default, ten selectable accents, synchronized window chrome and
