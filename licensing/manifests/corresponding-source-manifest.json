@@ -1,0 +1,192 @@
+[
+  {
+    "package": "boost",
+    "installed_version": "1.92.0_1",
+    "source_url": "https://github.com/boostorg/boost/releases/download/boost-1.92.0/boost-1.92.0-b2-nodocs.tar.xz",
+    "expected_sha256": "ea7b982002cc9dfbe59b0b217b206f470dc75f3de0bb2973d844118934d82411",
+    "local_archive": "0bd50f00a4d850e4f1ef0ab40bca6e0fe0a6e27ddf5520d4545818a4fa4e3ace--boost-1.92.0-b2-nodocs.tar.xz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/boost/1.92.0_1/.brew/boost.rb"
+  },
+  {
+    "package": "brotli",
+    "installed_version": "1.2.1",
+    "source_url": "https://github.com/google/brotli/archive/refs/tags/v1.2.1.tar.gz",
+    "expected_sha256": "98d35d11a78dc453aebb7d10c3748f3f73ff78c8267c0dc697b8631f67bf7e8f",
+    "local_archive": "v1.2.1.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/brotli/1.2.1/.brew/brotli.rb"
+  },
+  {
+    "package": "dbus",
+    "installed_version": "1.16.4",
+    "source_url": "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.4.tar.xz",
+    "expected_sha256": "d08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac",
+    "local_archive": "dbus-1.16.4.tar.xz",
+    "source_checksum_verified": true,
+    "patch_review_required": true,
+    "formula": "build-provenance/dbus/1.16.4/.brew/dbus.rb"
+  },
+  {
+    "package": "double-conversion",
+    "installed_version": "3.4.0",
+    "source_url": "https://github.com/google/double-conversion/archive/refs/tags/v3.4.0.tar.gz",
+    "expected_sha256": "42fd4d980ea86426e457b24bdfa835a6f5ad9517ddb01cdb42b99ab9c8dd5dc9",
+    "local_archive": "v3.4.0.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/double-conversion/3.4.0/.brew/double-conversion.rb"
+  },
+  {
+    "package": "freetype",
+    "installed_version": "2.15.0",
+    "source_url": "https://downloads.sourceforge.net/project/freetype/freetype2/2.15.0/freetype-2.15.0.tar.xz",
+    "expected_sha256": "93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5",
+    "local_archive": "freetype-2.15.0.tar.xz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/freetype/2.15.0/.brew/freetype.rb"
+  },
+  {
+    "package": "gettext",
+    "installed_version": "1.0",
+    "source_url": "https://ftpmirror.gnu.org/gnu/gettext/gettext-1.0.tar.gz",
+    "expected_sha256": "85d99b79c981a404874c02e0342176cf75c7698e2b51fe41031cf6526d974f1a",
+    "local_archive": "gettext-1.0.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/gettext/1.0/.brew/gettext.rb"
+  },
+  {
+    "package": "glib",
+    "installed_version": "2.90.2",
+    "source_url": "https://download.gnome.org/sources/glib/2.90/glib-2.90.2.tar.xz",
+    "expected_sha256": "edf473b4f5ee70a31d2410622ee605dc4a2c8c46dbc0ec53c9abbaf3960232fd",
+    "local_archive": "glib-2.90.2.tar.xz",
+    "source_checksum_verified": true,
+    "patch_review_required": true,
+    "formula": "build-provenance/glib/2.90.2/.brew/glib.rb"
+  },
+  {
+    "package": "graphite2",
+    "installed_version": "1.3.15",
+    "source_url": "https://github.com/silnrsi/graphite/releases/download/1.3.15/graphite2-1.3.15.tgz",
+    "expected_sha256": "c6bc8b4252724665297f7cad0c55897285c673f9b8e6db3522ace833593fe0b1",
+    "local_archive": "graphite2-1.3.15.tgz",
+    "source_checksum_verified": true,
+    "patch_review_required": true,
+    "formula": "build-provenance/graphite2/1.3.15/.brew/graphite2.rb"
+  },
+  {
+    "package": "harfbuzz",
+    "installed_version": "15.2.0",
+    "source_url": "https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz",
+    "expected_sha256": "e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb",
+    "local_archive": "harfbuzz-15.2.0.tar.xz",
+    "source_checksum_verified": true,
+    "patch_review_required": true,
+    "formula": "build-provenance/harfbuzz/15.2.0/.brew/harfbuzz.rb"
+  },
+  {
+    "package": "icu4c@79",
+    "installed_version": "79.1",
+    "source_url": "https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-sources.tgz",
+    "expected_sha256": "06fa63ecb521048f8082f12ad988f6b678d90cbd88aafce24cbc94902b191d99",
+    "local_archive": "icu4c-79.1-sources.tgz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/icu4c@79/79.1/.brew/icu4c@79.rb"
+  },
+  {
+    "package": "jpeg-turbo",
+    "installed_version": "3.2.1",
+    "source_url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz",
+    "expected_sha256": "c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f",
+    "local_archive": "libjpeg-turbo-3.2.1.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/jpeg-turbo/3.2.1/.brew/jpeg-turbo.rb"
+  },
+  {
+    "package": "libb2",
+    "installed_version": "0.98.1",
+    "source_url": "https://github.com/BLAKE2/libb2/releases/download/v0.98.1/libb2-0.98.1.tar.gz",
+    "expected_sha256": "53626fddce753c454a3fea581cbbc7fe9bbcf0bc70416d48fdbbf5d87ef6c72e",
+    "local_archive": "libb2-0.98.1.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": true,
+    "formula": "build-provenance/libb2/0.98.1/.brew/libb2.rb"
+  },
+  {
+    "package": "libpng",
+    "installed_version": "1.6.59",
+    "source_url": "https://downloads.sourceforge.net/project/libpng/libpng16/1.6.59/libpng-1.6.59.tar.xz",
+    "expected_sha256": "d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389",
+    "local_archive": "libpng-1.6.59.tar.xz",
+    "source_checksum_verified": true,
+    "patch_review_required": true,
+    "formula": "build-provenance/libpng/1.6.59/.brew/libpng.rb"
+  },
+  {
+    "package": "libtorrent-rasterbar",
+    "installed_version": "2.1.3",
+    "source_url": "https://github.com/arvidn/libtorrent/releases/download/v2.1.3/libtorrent-rasterbar-2.1.3.tar.gz",
+    "expected_sha256": "de05681acc564651211b4351af7d633a7a225587f0604611d657729dec299ae6",
+    "local_archive": "libtorrent-rasterbar-2.1.3.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/libtorrent-rasterbar/2.1.3/.brew/libtorrent-rasterbar.rb"
+  },
+  {
+    "package": "md4c",
+    "installed_version": "0.6.0",
+    "source_url": "https://github.com/mity/md4c/archive/refs/tags/v0.6.0.tar.gz",
+    "expected_sha256": "4d151298125a81da3b2efa2e0eed8bdb7a9318569804e4fa4d7a2375ab83ef70",
+    "local_archive": "v0.6.0.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/md4c/0.6.0/.brew/md4c.rb"
+  },
+  {
+    "package": "openssl@4",
+    "installed_version": "4.1.1",
+    "source_url": "https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz",
+    "expected_sha256": "cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62",
+    "local_archive": "openssl-4.1.1.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/openssl@4/4.1.1/.brew/openssl@4.rb"
+  },
+  {
+    "package": "pcre2",
+    "installed_version": "10.49",
+    "source_url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2",
+    "expected_sha256": "53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384",
+    "local_archive": "pcre2-10.49.tar.bz2",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/pcre2/10.49/.brew/pcre2.rb"
+  },
+  {
+    "package": "qtbase",
+    "installed_version": "6.12.1",
+    "source_url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz",
+    "expected_sha256": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53",
+    "local_archive": "71b8a604241453ee80f2a56f2a2cf246f09f94fa276c8be98d7a786044c4d01d--qtbase-everywhere-src-6.12.1.tar.xz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/qtbase/6.12.1/.brew/qtbase.rb"
+  },
+  {
+    "package": "zstd",
+    "installed_version": "1.6.0",
+    "source_url": "https://github.com/meta/zstd/archive/refs/tags/v1.6.0.tar.gz",
+    "expected_sha256": "289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e",
+    "local_archive": "v1.6.0.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/zstd/1.6.0/.brew/zstd.rb"
+  }
+]

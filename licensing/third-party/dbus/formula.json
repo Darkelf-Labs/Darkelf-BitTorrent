@@ -1,0 +1,142 @@
+{
+  "formulae": [
+    {
+      "name": "dbus",
+      "full_name": "dbus",
+      "tap": "homebrew/core",
+      "oldnames": [],
+      "aliases": [],
+      "versioned_formulae": [],
+      "desc": "Message bus system, providing inter-application communication",
+      "license": "AFL-2.1 OR GPL-2.0-or-later",
+      "homepage": "https://wiki.freedesktop.org/Software/dbus/",
+      "versions": {
+        "stable": "1.16.6",
+        "head": "HEAD",
+        "bottle": true
+      },
+      "urls": {
+        "stable": {
+          "url": "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz",
+          "tag": null,
+          "revision": null,
+          "using": null,
+          "checksum": "b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a"
+        },
+        "head": {
+          "url": "https://gitlab.freedesktop.org/dbus/dbus.git",
+          "branch": "main",
+          "using": null
+        }
+      },
+      "patches": [],
+      "local_patch_checksums": {},
+      "revision": 0,
+      "version_scheme": 0,
+      "compatibility_version": 1,
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "bottle": {
+        "stable": {
+          "rebuild": 0,
+          "root_url": "https://ghcr.io/v2/homebrew/core",
+          "files": {
+            "arm64_golden_gate": {
+              "cellar": "/opt/homebrew/Cellar",
+              "url": "https://ghcr.io/v2/homebrew/core/dbus/blobs/sha256:db96de4b778d134a604d4848c9dbc990715c0d98601b30fe0af96630c7c96698",
+              "sha256": "db96de4b778d134a604d4848c9dbc990715c0d98601b30fe0af96630c7c96698"
+            }
+          }
+        }
+      },
+      "pour_bottle_only_if": null,
+      "keg_only": false,
+      "keg_only_reason": null,
+      "options": [],
+      "build_dependencies": [
+        "docbook",
+        "docbook-xsl",
+        "meson",
+        "ninja",
+        "pkgconf",
+        "xmlto"
+      ],
+      "dependencies": [],
+      "test_dependencies": [],
+      "recommended_dependencies": [],
+      "optional_dependencies": [],
+      "no_linkage_dependencies": [],
+      "uses_from_macos": [
+        {
+          "libxslt": "build"
+        },
+        {
+          "python": "build"
+        },
+        "expat"
+      ],
+      "uses_from_macos_bounds": [
+        {},
+        {},
+        {}
+      ],
+      "requirements": [],
+      "conflicts_with": [],
+      "conflicts_with_reasons": [],
+      "link_overwrite": [],
+      "caveats": "To start the session bus now and at login:\n\n  brew services start dbus\n\nTo start the system bus now and on boot, install and activate the included daemon:\n\n  sudo cp -f $(brew --prefix dbus)/org.freedesktop.dbus-system.plist /Library/LaunchDaemons\n  sudo launchctl bootstrap system /Library/LaunchDaemons/org.freedesktop.dbus-system.plist\n\nIf the daemon is already installed and running, restart it:\n\n  sudo launchctl kickstart -k system/org.freedesktop.dbus-system\n",
+      "installed": [
+        {
+          "sbom": "/opt/homebrew/Cellar/dbus/1.16.4/sbom.spdx.json",
+          "version": "1.16.4",
+          "used_options": [],
+          "built_as_bottle": true,
+          "poured_from_bottle": true,
+          "time": 1796732298,
+          "runtime_dependencies": [],
+          "installed_on_request": false
+        }
+      ],
+      "linked_keg": "1.16.4",
+      "pinned": false,
+      "outdated": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "post_install_steps": [
+        {
+          "command": {
+            "base": "bin",
+            "path": "dbus-uuidgen"
+          },
+          "type": "run",
+          "args": [
+            "--ensure={{var}}/lib/dbus/machine-id"
+          ]
+        }
+      ],
+      "post_install_defined": false,
+      "service": {
+        "name": {
+          "macos": "org.freedesktop.dbus-session"
+        }
+      },
+      "tap_git_head": "a8e9abd7a88f16e8acae9ab51b7b2b7ef95839bf",
+      "ruby_source_path": "Formula/d/dbus.rb",
+      "ruby_source_checksum": {
+        "sha256": "215cc3675ec32799f698af26f430e3163a0261e0eb8baae8d36dca320c6319eb"
+      }
+    }
+  ],
+  "casks": []
+}

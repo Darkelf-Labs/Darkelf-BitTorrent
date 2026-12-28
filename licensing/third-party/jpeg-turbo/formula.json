@@ -1,0 +1,131 @@
+{
+  "formulae": [
+    {
+      "name": "jpeg-turbo",
+      "full_name": "jpeg-turbo",
+      "tap": "homebrew/core",
+      "oldnames": [],
+      "aliases": [
+        "libjpeg-turbo"
+      ],
+      "versioned_formulae": [],
+      "desc": "JPEG image codec that aids compression and decompression",
+      "license": "IJG AND Zlib AND BSD-3-Clause",
+      "homepage": "https://www.libjpeg-turbo.org/",
+      "versions": {
+        "stable": "3.2.2",
+        "head": "HEAD",
+        "bottle": true
+      },
+      "urls": {
+        "stable": {
+          "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/libjpeg-turbo-3.2.2.tar.gz",
+          "tag": null,
+          "revision": null,
+          "using": null,
+          "checksum": "6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a"
+        },
+        "head": {
+          "url": "https://github.com/libjpeg-turbo/libjpeg-turbo.git",
+          "branch": "main",
+          "using": null
+        }
+      },
+      "patches": [],
+      "local_patch_checksums": {},
+      "revision": 0,
+      "version_scheme": 0,
+      "compatibility_version": 1,
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "bottle": {
+        "stable": {
+          "rebuild": 0,
+          "root_url": "https://ghcr.io/v2/homebrew/core",
+          "files": {
+            "arm64_golden_gate": {
+              "cellar": ":any",
+              "url": "https://ghcr.io/v2/homebrew/core/jpeg-turbo/blobs/sha256:49b3d8141f2efcfd4b82117e8730c559b698f58a4a2feb363cfb928dbd41c20a",
+              "sha256": "49b3d8141f2efcfd4b82117e8730c559b698f58a4a2feb363cfb928dbd41c20a"
+            }
+          }
+        }
+      },
+      "pour_bottle_only_if": null,
+      "keg_only": false,
+      "keg_only_reason": null,
+      "options": [],
+      "build_dependencies": [
+        "cmake"
+      ],
+      "dependencies": [],
+      "test_dependencies": [],
+      "recommended_dependencies": [],
+      "optional_dependencies": [],
+      "no_linkage_dependencies": [],
+      "uses_from_macos": [],
+      "uses_from_macos_bounds": [],
+      "requirements": [],
+      "conflicts_with": [],
+      "conflicts_with_reasons": [],
+      "link_overwrite": [
+        "bin/cjpeg",
+        "bin/djpeg",
+        "bin/jpegtran",
+        "bin/rdjpgcom",
+        "bin/wrjpgcom",
+        "include/jconfig.h",
+        "include/jerror.h",
+        "include/jmorecfg.h",
+        "include/jpeglib.h",
+        "lib/libjpeg.dylib",
+        "lib/libjpeg.so",
+        "lib/libjpeg.a",
+        "lib/pkgconfig/libjpeg.pc",
+        "share/man/man1/cjpeg.1",
+        "share/man/man1/djpeg.1",
+        "share/man/man1/jpegtran.1",
+        "share/man/man1/rdjpgcom.1",
+        "share/man/man1/wrjpgcom.1"
+      ],
+      "caveats": null,
+      "installed": [
+        {
+          "sbom": "/opt/homebrew/Cellar/jpeg-turbo/3.2.1/sbom.spdx.json",
+          "version": "3.2.1",
+          "used_options": [],
+          "built_as_bottle": true,
+          "poured_from_bottle": true,
+          "time": 1796732288,
+          "runtime_dependencies": [],
+          "installed_on_request": false
+        }
+      ],
+      "linked_keg": "3.2.1",
+      "pinned": false,
+      "outdated": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "post_install_steps": [],
+      "post_install_defined": false,
+      "service": null,
+      "tap_git_head": "a8e9abd7a88f16e8acae9ab51b7b2b7ef95839bf",
+      "ruby_source_path": "Formula/j/jpeg-turbo.rb",
+      "ruby_source_checksum": {
+        "sha256": "520268b719bb3888d31c7a723ea6307e1c05379ec4fff32c9485016489b32828"
+      }
+    }
+  ],
+  "casks": []
+}

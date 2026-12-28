@@ -144,6 +144,10 @@ PY
   "$QT/bin/macdeployqt" "$APP" -always-overwrite -no-plugins "-libpath=$QT/lib" "${args[@]}"
   printf '[Paths]\nPlugins = PlugIns\n' > "$APP/Contents/Resources/qt.conf"
   python3 packaging/macos-libraries.py "$APP" "$(brew --prefix)"
+
+  # Stage licensing evidence before signing.
+  bash packaging/stage-licenses.sh "$APP"
+
   cmp branding/darkelf-bittorrent.icns "$APP/Contents/Resources/darkelf-bittorrent.icns"
 
   # All filesystem/dependency modifications must be complete before signing.
