@@ -1,11 +1,66 @@
-# Darkelf BitTorrent — Independent alpha 0.1.1
+<div align="center">
 
-An original C++20 and Qt 6 desktop client using **libtorrent-rasterbar directly**.
-No qBittorrent application source, fork, resources, binaries, profile or
-search-engine code is included. Project source is LGPL-3.0-only. There is no
-Jackett dependency. The original Darkelf prototype remains untouched.
+<img src="branding/darkelf-bittorrent-256.png" width="120" alt="Darkelf BitTorrent">
 
-## Build on Apple Silicon macOS
+# Darkelf BitTorrent
+
+**Independent native BitTorrent, download and public research client**
+
+**Developed by Darkelf Labs**
+
+[![Release](https://img.shields.io/github/v/release/Darkelf-Labs/Darkelf-BitTorrent?color=8955ed)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/tag/v0.1.1-alpha)
+[![License](https://img.shields.io/badge/License-LGPL--3.0--only-8955ed)](LICENSE)
+[![Native CI](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/ci.yml/badge.svg)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/ci.yml)
+[![Windows CI](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/windows-native.yml/badge.svg)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/windows-native.yml)
+[![CodeQL](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/codeql.yml/badge.svg)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/codeql.yml)
+[![Security CI](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/security-ci.yml/badge.svg)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/security-ci.yml)
+
+[![Download macOS](https://img.shields.io/badge/Download-macOS_Apple_Silicon-8955ed?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.1-alpha/Darkelf-BitTorrent-0.1.1-alpha-macOS-arm64.dmg)
+
+[Releases](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases) · [Release Notes](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.1-alpha/RELEASE_NOTES.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+
+</div>
+
+Darkelf BitTorrent is an independent native desktop application built with
+C++20, Qt 6 and libtorrent-rasterbar. Application source is licensed under
+LGPL-3.0-only. Third-party dependencies retain their respective licenses.
+
+## Download — 0.1.1-alpha
+
+| Platform | Availability |
+| --- | --- |
+| macOS Apple Silicon | [Signed and notarized DMG](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.1-alpha/Darkelf-BitTorrent-0.1.1-alpha-macOS-arm64.dmg) |
+| macOS Finder-icon ZIP | [Download ZIP](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.1-alpha/Darkelf-BitTorrent-0.1.1-alpha-macOS-arm64-Finder-icon.zip) |
+| Windows x64 | Native build and packaging preview |
+| Linux x64 | Native build and packaging preview |
+
+The published macOS release is Developer ID signed, Apple notarized,
+stapled and Gatekeeper-validated.
+
+### Installation
+
+1. Download and open the DMG.
+2. Drag Darkelf BitTorrent into Applications.
+3. Eject the mounted disk image.
+4. Launch Darkelf BitTorrent from Applications.
+
+Python 3 is required only for optional compatible external search plugins.
+Kiwix Reader is a separate installation.
+
+### Release verification
+
+- [SHA256 checksums](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.1-alpha/SHA256SUMS)
+- [Release notes](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.1-alpha/RELEASE_NOTES.md)
+- [Source code archive](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.1-alpha/source-3aa1adb23a89.tar.gz)
+- [All release assets](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/tag/v0.1.1-alpha)
+
+The published application includes Darkelf application and mounted-volume
+icons. The optional Finder-icon ZIP preserves macOS file-icon metadata.
+
+This is an alpha release. External provider availability and compatibility
+may vary. Notarization does not guarantee the absence of vulnerabilities.
+
+## Build from source on Apple Silicon macOS
 
 Install missing dependencies only if needed:
 
@@ -53,7 +108,7 @@ Open **Search providers**, check the trust box, and select **Register all detect
 
     ~/Desktop/Darkelf-BitTorrent-5.4.0alpha1-Downloads.1eeMrq/compat-profile/qBittorrent/data/nova3/engines/
 
-The files remain where they are; no third-party sources are fetched or redistributed. Existing scripts can be enabled or disabled individually. Registration is not a compatibility guarantee or an upstream update check. Do not select Jackett (excluded), helper
+Original files are preserved. Trusted provider files are copied into local application support storage. No third-party sources are fetched or redistributed by the project. Existing scripts can be enabled or disabled individually. Registration is not a compatibility guarantee or an upstream update check. Do not select Jackett (excluded), helper
 modules, or unknown scripts. This is not a sandbox: imported code runs under
 your OS account, only on an explicit search. The core application is C++;
 legacy provider scripts optionally require an external Python 3 interpreter.
@@ -99,19 +154,27 @@ search. Offline Wikipedia offers two separate views:
   not include images or reproduce the full web layout. No browser launch is
   needed. Offline article search is performed by Kiwix inside a downloaded ZIM.
 
-## macOS DMG release preview
+## Release Packaging
 
-See [0.1.1 Alpha release notes](docs/releases/v0.1.1-alpha.md) and
-[release packaging](packaging/README.md). To build the branded DMG locally
-from a clean committed checkout (with the required Homebrew dependencies):
+The published macOS ARM64 release is signed, notarized and stapled.
+
+The production release script is:
+
+    packaging/release-macos.sh
+
+Local developer previews can be produced using:
 
     bash packaging/package-macos.sh
 
-The output is in `build-packaging/output/`. Each run requires a fresh
-packaging directory. The DMG is architecture-specific, ad-hoc signed and not
-notarized. Review third-party distribution requirements and validate on a clean
-Mac before publishing. The package inventory is not a complete license
-inventory.
+Developer previews are distinct from the notarized public distribution.
+Windows and Linux preview packages are not published installers for this
+release.
+
+See the [published release notes](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.1-alpha/RELEASE_NOTES.md) and
+[packaging documentation](packaging/README.md).
+
+Third-party licensing and corresponding-source obligations apply
+independently of Apple notarization.
 
 ## Integrated media catalogues
 
