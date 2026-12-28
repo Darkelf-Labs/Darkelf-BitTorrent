@@ -1,0 +1,128 @@
+name: Security CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 4'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sanitizers:
+    name: ASan and UBSan (native tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install compiler and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang qt6-base-dev libtorrent-rasterbar-dev
+      - name: Build instrumented application and tests
+        run: |
+          cmake -S . -B build-security -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            '-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all' \
+            '-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined'
+          cmake --build build-security --parallel 2
+      - name: Execute native test suite
+        run: ctest --test-dir build-security --output-on-failure
+      - name: Record runtime dependency inventory
+        run: |
+          mkdir -p security-reports
+          dpkg-query -W -f='${Package}\t${Version}\n' > security-reports/runner-packages.tsv
+          ldd 'build-security/Darkelf BitTorrent' > security-reports/native-runtime-libraries.txt
+      - name: Save dependency inventory
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-dependency-inventory
+          path: security-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+  static-analysis:
+    name: Static analysis and credential checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install analysis tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cppcheck bandit
+          mkdir -p security-reports
+      - name: Scan tracked files for credential patterns
+        run: |
+          python3 .github/security/scan_secrets.py --self-test
+          python3 .github/security/scan_secrets.py
+      - name: C++ analysis (initial advisory baseline)
+        run: |
+          cppcheck --enable=warning,performance,portability --std=c++20 \
+            --suppress=missingIncludeSystem --inline-suppr --language=c++ \
+            -I src --xml --xml-version=2 src/main.cpp \
+            2> security-reports/cppcheck.xml
+      - name: Python security report
+        run: |
+          bandit -ll -ii -f json -o security-reports/bandit.json --exit-zero plugin_host.py
+      - name: Gate high-severity, high-confidence findings
+        run: bandit -lll -iii plugin_host.py
+      - name: Python provider fixture checks
+        run: python3 tests/test_plugin_host.py
+      - name: Save analysis reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: static-analysis-reports
+          path: security-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+  fuzz:
+    name: Bounded parser fuzz smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install fuzz compiler and libtorrent
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libtorrent-rasterbar-dev
+      - name: Build fuzz harness
+        run: |
+          mkdir -p build-fuzz/corpus build-fuzz/findings
+          clang++ -std=c++20 -g -O1 -fno-omit-frame-pointer \
+            -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
+            -DDARKELF_FUZZ_LIBTORRENT -I src tests/security_fuzz.cpp \
+            $(pkg-config --cflags --libs libtorrent-rasterbar) -o build-fuzz/security-fuzz
+      - name: Seed and exercise parsers
+        run: |
+          printf '%s' '%PDF-1.7' > build-fuzz/corpus/pdf
+          printf '%s' '../escape.txt' > build-fuzz/corpus/path
+          printf '%s' 'd4:infod6:lengthi1e4:name8:test.txt12:piece lengthi16384e6:pieces20:00000000000000000000ee' > build-fuzz/corpus/torrent
+          build-fuzz/security-fuzz build-fuzz/corpus \
+            -max_total_time=30 -timeout=5 -rss_limit_mb=1024 -max_len=4096 \
+            -artifact_prefix=build-fuzz/findings/
+      - name: Save fuzz findings on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: parser-fuzz-findings
+          path: build-fuzz/findings/
+          if-no-files-found: ignore
+          retention-days: 14
