@@ -3,7 +3,7 @@
 ## Supported Versions
 
 Security fixes are prioritized for the latest Darkelf BitTorrent
-development version and current alpha release.
+development version and current release.
 
 ## Reporting a Vulnerability
 
@@ -27,7 +27,7 @@ maintainer resources. Maintainers will coordinate disclosure
 with reporters and provide remediation updates when available.
 
 Public disclosure should be coordinated after a fix or mitigation
-has been assessed. No guaranteed response time is offered during alpha.
+has been assessed. No guaranteed response time is offered at this time.
 
 ## Security Architecture
 

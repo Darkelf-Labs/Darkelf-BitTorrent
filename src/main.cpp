@@ -1565,7 +1565,7 @@ public:
         // but are not executed from their protected source location.
         if(!settings.value("managedProviderMigrationV1",false).toBool())migrateProviders();
         rssFeeds=settings.value("rssFeeds").toStringList();rssFeeds.removeIf([](const QString &f){return !https(QUrl(f,QUrl::StrictMode));});rssFeeds.removeDuplicates();
-        resize(1280,800);setMinimumSize(960,570);setWindowTitle("Darkelf BitTorrent — Independent Alpha");
+        resize(1280,800);setMinimumSize(960,570);setWindowTitle("Darkelf BitTorrent");
         build();loading=true;
         const auto entries=QJsonDocument::fromJson(settings.value("transfers").toByteArray()).array();
         for(auto entry:entries){auto o=entry.toObject();addSource(o.value("source").toString(),o.value("folder").toString(folder),o.value("paused").toBool());}
@@ -1599,7 +1599,7 @@ int main(int argc,char **argv) {
     QApplication app(argc,argv);
     app.setWindowIcon(QIcon(QStringLiteral(":/branding/application.png")));
     app.setApplicationName("Darkelf BitTorrent");app.setOrganizationName("Darkelf Labs");
-    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.1-alpha");
+    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.1");
     QApplication::setStyle("Fusion");
     const auto storage=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(storage);
     QLockFile lock(storage+"/instance.lock");if(!lock.tryLock(100)){QMessageBox::information(nullptr,"Darkelf BitTorrent","Another Darkelf instance is running.");return 1;}
