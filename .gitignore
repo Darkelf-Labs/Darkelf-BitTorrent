@@ -54,3 +54,6 @@ __pycache__/
 
 # Local development backups
 /*-backup.*/
+
+# Local branding migration marker
+/branding/.centered-d-violet-v1

@@ -1,4 +1,4 @@
-# Darkelf BitTorrent — Independent alpha 0.1.0
+# Darkelf BitTorrent — Independent alpha 0.1.1
 
 An original C++20 and Qt 6 desktop client using **libtorrent-rasterbar directly**.
 No qBittorrent application source, fork, resources, binaries, profile or
@@ -29,18 +29,23 @@ system Downloads folder. No existing apps are deleted.
   per-transfer state and bandwidth limits.
 - Queue source and save path persist; transfers are reloaded and data can be
   checked again at restart (fast-resume checkpoints are not implemented yet).
-- Kiwix Wikipedia ZIM search, official Debian and Ubuntu torrent catalogues,
+- Dedicated Offline Wikipedia and Linux Distributions search panels; Kiwix ZIM
+  archives and official Debian/Ubuntu torrent catalogues,
   up to 48 MiB per catalogue rather than the old 4 MiB limit, topic/language/
   edition matching, * for listing, no fabricated search results.
 - Direct HTTPS downloads, streamed to the configured Downloads destination with collision-safe naming and
   atomic finalization; no background direct-download resume/cancel yet.
-- Manual RSS/Atom feed reader, PDF/EPUB/comic URL downloads, authorized
-  direct video URLs, official article browser PDF-export and YouTube Studio
-  routes; no extraction of YouTube streams or automated PDF renderer.
+- RSS/Atom discovery and reader, PDF/EPUB/comic URL downloads, authorized
+  direct video URLs, in-app Wikipedia article search and attributed text-only
+  PDF export, plus YouTube metadata search; no YouTube stream extraction.
 - Provider manager, search categories, explicit external-plugin registration,
   error status and execution log.
-- Independent edge-to-edge black/purple Qt workspace, inline settings, transfer links and torrent creator. The macOS titlebar uses a dark appearance. Native macOS system menu
-  remains controlled by macOS, no system preference changes.
+- Independent dark Qt workspace with Violet as the default accent, ten saved
+  color choices, synchronized app titlebar/sidebar/control states, round color
+  swatches, Settings cards and an integrated About panel.
+- Resizable table columns and updated centered application artwork.
+  Native macOS system menus remain controlled by macOS; no system preferences
+  are changed.
 
 ## Existing search plugins (optional compatibility mode)
 
@@ -75,15 +80,38 @@ libtorrent-rasterbar 2.x development files, then:
 
 ## Verification and limitations
 
-Dependency-free catalogue tests and an isolated compatibility runner fixture
-were run in the development environment. The full Qt/libtorrent application
-has not been compiled in that environment (SDK and CMake unavailable).
-Run the macOS build and smoke test before relying on it. No binary is included.
-The client is an early independent implementation, not a feature-complete
-replacement for the former application. Peer/tracker detail
-panels, automated RSS subscriptions, fast resume, download scheduling, and
-full legacy plugin coverage are future work.
+Native CI and core tests are provided in GitHub Actions. The release packaging
+script builds the application and runs tests before creating a DMG. A successful
+build is not proof that every external provider or clean-system GUI works.
+The client is an early independent implementation. Peer/tracker detail panels,
+automated RSS downloads, fast-resume checkpoints, scheduling and full legacy
+plugin coverage remain future work.
 
+## Offline Wikipedia and Linux
+
+Linux Distributions opens directly into its official Debian/Ubuntu catalogue
+search. Offline Wikipedia offers two separate views:
+
+- **ZIM Archives**: search collections by language, topic or edition, download a
+  ZIM, and open the local file with the separately installed native Kiwix reader.
+- **Wikipedia Articles**: search the online article API by language and topic,
+  and save an attributed text-only PDF directly from Darkelf. The export does
+  not include images or reproduce the full web layout. No browser launch is
+  needed. Offline article search is performed by Kiwix inside a downloaded ZIM.
+
+## macOS DMG release preview
+
+See [0.1.1 Alpha release notes](docs/releases/v0.1.1-alpha.md) and
+[release packaging](packaging/README.md). To build the branded DMG locally
+from a clean committed checkout (with the required Homebrew dependencies):
+
+    bash packaging/package-macos.sh
+
+The output is in `build-packaging/output/`. Each run requires a fresh
+packaging directory. The DMG is architecture-specific, ad-hoc signed and not
+notarized. Review third-party distribution requirements and validate on a clean
+Mac before publishing. The package inventory is not a complete license
+inventory.
 
 ## Integrated media catalogues
 
@@ -184,9 +212,9 @@ can also be saved. The PDF panel requires HTTP 200 and a PDF header before
 committing a file and preserves the existing Downloads destination. This
 header check is not a full PDF parser, integrity check or malware scanner.
 
-All 13 sidebar destinations have native, purple, high-DPI line icons. The
-existing menu navigation remains intact; PDF documents sits between Books and
-comics and Video and YouTube. No external icon assets or services are needed.
+Sidebar destinations use native high-DPI line icons that follow the selected
+accent. The PDF Documents panel sits between Books and Comics and Video and
+YouTube. No external icon assets or services are needed.
 
 Provider documentation: https://info.arxiv.org/help/api/user-manual.html,
 https://europepmc.org/RestfulWebService and

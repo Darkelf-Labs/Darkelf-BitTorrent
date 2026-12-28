@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1-alpha
+
+- Violet default, ten selectable accents, synchronized window chrome and
+  improved Settings and About panels, title-case navigation and centered icons.
+- Dedicated Linux and Wikipedia search panels, local ZIM opening in native
+  Kiwix, and attributed online Wikipedia article-to-text-PDF export.
+- Resizable columns and improved Wikimedia catalogue requests and feedback.
+- See [release notes](docs/releases/v0.1.1-alpha.md) for installation,
+  licensing and limitations.
+
 ## 0.1.0-alpha (development)
 
 - Independent C++20/Qt 6 desktop client using libtorrent.
