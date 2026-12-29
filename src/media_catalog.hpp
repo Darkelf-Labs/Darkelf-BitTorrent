@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 #pragma once
 #include <QJsonArray>
+#include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -109,6 +110,37 @@ inline Batch archiveItems(const QJsonObject &obj,int page) {
         result.rows.append({title,textValue(item.value("creator")),"Select files",rights,"Internet Archive","archive",QUrl("https://archive.org/metadata/"+id),QUrl("https://archive.org/details/"+id),{}});
     }
     return result;
+}
+// The native torrent provider only advertises explicitly PD/CC0 items
+// whose metadata contains a public Archive-generated torrent file.
+inline QUrl archiveTorrentQuery(QString input,const QString &category) {
+    const QHash<QString,QString> types{{"movies","movies"},{"music","audio"},
+        {"books","texts"},{"software","software"},{"pictures","image"},
+        {"anime","movies"},{"tv","movies"},{"games","software"}};
+    QString q="format:\"Archive BitTorrent\" AND licenseurl:http*publicdomain*";
+    if(types.contains(category))q+=" AND mediatype:"+types.value(category);
+    if(input.trimmed()!="*"){
+        input=input.left(160).replace(QRegularExpression("[^\\p{L}\\p{N}\\s]")," ");
+        auto words=input.simplified().split(' ',Qt::SkipEmptyParts);
+        if(words.isEmpty())return {};
+        for(auto &word:words)word="\""+word+"\"";
+        q+=" AND ("+words.join(" AND ")+")";
+    }
+    return queryUrl("https://archive.org/advancedsearch.php",{{"q",q},{"fl[]","identifier"},
+        {"fl[]","title"},{"fl[]","licenseurl"},{"fl[]","access-restricted-item"},
+        {"rows","12"},{"page","1"},{"output","json"}});
+}
+inline QUrl archiveTorrentFile(const QJsonObject &obj,const QString &id) {
+    const auto meta=obj.value("metadata").toObject();
+    if(!safeId(id)||meta.value("identifier").toString()!=id||publicRights(meta.value("licenseurl")).isEmpty()||
+        blocked(meta.value("access-restricted-item"))||blocked(obj.value("is_dark")))return {};
+    for(const auto &entry:obj.value("files").toArray()){
+        const auto file=entry.toObject();
+        if(file.value("name").toString()!=id+"_archive.torrent"||
+            file.value("format").toString()!="Archive BitTorrent"||blocked(file.value("private")))continue;
+        return QUrl("https://archive.org/download/"+id+"/"+id+"_archive.torrent");
+    }
+    return {};
 }
 inline Batch archiveFiles(const QJsonObject &obj,const QString &id) {
     Batch result;auto metadata=obj.value("metadata").toObject();

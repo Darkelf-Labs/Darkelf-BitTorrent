@@ -31,5 +31,14 @@ int main(){
     CHECK(y.rows.size()==1);CHECK(y.rows[0].action=="view");CHECK(y.rows[0].filename.isEmpty());CHECK(y.rows[0].title=="Fixture & test");
     CHECK(queryUrl("https://example.com",{{"q","A+B & C"}}).toEncoded().contains("A%2BB%20%26%20C"));
     CHECK(publicRights("https://example.com/publicdomain/zero/1.0/").isEmpty());
+    CHECK(archiveTorrentQuery("silent film","movies").toEncoded().contains("mediatype%3Amovies"));
+    CHECK(archiveTorrentQuery("!!!","music").isEmpty());
+    CHECK(!archiveTorrentQuery("*","music").isEmpty());
+    const auto torrentFixture=object(R"({"metadata":{"identifier":"fixture-1","licenseurl":"https://creativecommons.org/publicdomain/zero/1.0/"},"files":[{"name":"fixture-1_archive.torrent","format":"Archive BitTorrent"}]})");
+    CHECK(archiveTorrentFile(torrentFixture,"fixture-1").toString()=="https://archive.org/download/fixture-1/fixture-1_archive.torrent");
+    CHECK(archiveTorrentFile(torrentFixture,"other").isEmpty());
+    CHECK(archiveTorrentFile(object(R"({"metadata":{"identifier":"fixture-1"},"files":[{"name":"fixture-1_archive.torrent","format":"Archive BitTorrent"}]})"),"fixture-1").isEmpty());
+    CHECK(archiveTorrentFile(object(R"({"metadata":{"identifier":"fixture-1","licenseurl":"https://creativecommons.org/publicdomain/zero/1.0/","access-restricted-item":true},"files":[{"name":"fixture-1_archive.torrent","format":"Archive BitTorrent"}]})"),"fixture-1").isEmpty());
+    CHECK(archiveTorrentFile(object(R"({"metadata":{"identifier":"fixture-1","licenseurl":"https://creativecommons.org/publicdomain/zero/1.0/"},"files":[{"name":"fixture-1_archive.torrent","format":"Archive BitTorrent","private":true}]})"),"fixture-1").isEmpty());
     std::cout<<"Media catalogue fixtures passed\n";
 }

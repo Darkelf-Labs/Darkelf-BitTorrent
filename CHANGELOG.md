@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- Enable native torrent search on clean installs, independently of Python plugins.
+- Add Internet Archive public-domain/CC0 torrent discovery with item metadata checks.
+- Include official Linux torrent catalogues in general all/software searches.
+- Keep imported providers, search scope and existing settings compatible.
+
 ## 0.1.2
 
 - Add third-party dependency licensing documentation.

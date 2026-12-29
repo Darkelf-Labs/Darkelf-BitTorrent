@@ -8,7 +8,7 @@
 
 **Developed by Darkelf Labs**
 
-[![Release](https://img.shields.io/github/v/release/Darkelf-Labs/Darkelf-BitTorrent?color=8955ed)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/tag/v0.1.2)
+[![Release](https://img.shields.io/github/v/release/Darkelf-Labs/Darkelf-BitTorrent?color=8955ed)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18927/badge)](https://www.bestpractices.dev/projects/18927)
 [![PyPI](https://img.shields.io/pypi/v/darkelf-bittorrent?color=8955ed)](https://pypi.org/project/darkelf-bittorrent/)
 [![License](https://img.shields.io/badge/License-LGPL--3.0--only-8955ed)](LICENSE)
@@ -17,9 +17,9 @@
 [![CodeQL](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/codeql.yml/badge.svg)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/codeql.yml)
 [![Security CI](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/security-ci.yml/badge.svg)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/security-ci.yml)
 
-[![Download macOS](https://img.shields.io/badge/Download-macOS_Apple_Silicon-8955ed?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.2/Darkelf-BitTorrent-0.1.2-macOS-arm64.dmg)
+[![Download macOS](https://img.shields.io/badge/Download-macOS_Apple_Silicon-8955ed?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest)
 
-[Releases](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases) · [Release Notes](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.2/RELEASE_NOTES.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[Releases](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases) · [Release Notes](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest/download/RELEASE_NOTES.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -27,12 +27,12 @@ Darkelf BitTorrent is an independent native desktop application built with
 C++20, Qt 6 and libtorrent-rasterbar. Application source is licensed under
 LGPL-3.0-only. Third-party dependencies retain their respective licenses.
 
-## Download — 0.1.2
+## Download — latest published release
 
 | Platform | Availability |
 | --- | --- |
-| macOS Apple Silicon | [Signed and notarized DMG](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.2/Darkelf-BitTorrent-0.1.2-macOS-arm64.dmg) |
-| macOS Finder-icon ZIP | [Download ZIP](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.2/Darkelf-BitTorrent-0.1.2-macOS-arm64-Finder-icon.zip) |
+| macOS Apple Silicon | [Signed and notarized DMG](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest) |
+| macOS Finder-icon ZIP | [Download ZIP](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest) |
 | Windows x64 | Native build and packaging preview |
 | Linux x64 | Native build and packaging preview |
 
@@ -49,17 +49,27 @@ stapled and Gatekeeper-validated.
 Python 3 is required only for optional compatible external search plugins.
 Kiwix Reader is a separate installation.
 
+### Install from PyPI (Apple Silicon macOS)
+
+    pipx install darkelf-bittorrent
+    darkelf-bittorrent
+
+The PyPI launcher installs and verifies the packaged native app on first launch.
+Check the published package's supported macOS version before installing.
+The source changes described below are available to PyPI users after the 0.1.3
+wheel is published.
+
 ### Release verification
 
-- [SHA256 checksums](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.2/SHA256SUMS)
-- [Release notes](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.2/RELEASE_NOTES.md)
-- [Source code archive](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.2/source-3aa1adb23a89.tar.gz)
-- [All release assets](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/tag/v0.1.2)
+- [SHA256 checksums](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest/download/SHA256SUMS)
+- [Release notes](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest/download/RELEASE_NOTES.md)
+- [Source code archive](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest)
+- [All release assets](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest)
 
 The published application includes Darkelf application and mounted-volume
 icons. The optional Finder-icon ZIP preserves macOS file-icon metadata.
 
-This is the 0.1.2 release. External provider availability and compatibility
+External provider availability and compatibility
 may vary. Notarization does not guarantee the absence of vulnerabilities.
 
 ## Build from source on Apple Silicon macOS
@@ -78,6 +88,16 @@ self-contained distribution. Use `--build-only` to skip launching or
 `--smoke` to launch and quit automatically. The application has a separate
 bundle ID, lock file, settings and metadata directory and defaults to the
 system Downloads folder. No existing apps are deleted.
+
+## First-launch search (0.1.3 source)
+
+Torrent Search includes native Internet Archive (explicit public-domain/CC0
+metadata and public torrent-file verification) and official Linux torrents
+without Python, existing plugin folders or an API key. Movie and music
+categories map to Archive video and audio records. Results and peer availability
+depend on the remote service; rights metadata is supplied by the catalogue and
+is not a legal guarantee. Use only material you are authorized to download.
+Other providers remain optional and existing registrations are preserved.
 
 ## Features
 
@@ -120,7 +140,7 @@ The original compatibility runner implements a limited common interface:
 `helpers.retrieve_url`, `helpers.download_file`, `novaprinter.prettyPrinter`,
 byte-size helpers and conventional provider class dispatch. Plugins may use
 additional APIs, dependencies, or blocked sites and can therefore fail.
-Select one provider to debug it, or **All imported torrent providers** to
+Select one provider to debug it, or **All torrent providers** to
 search them together. Source licensing does not automatically transfer to
 external plugin code. Redistribution of those plugins requires their own
 license review; none are included. Use search and download only for content
@@ -172,7 +192,7 @@ Developer previews are distinct from the notarized public distribution.
 Windows and Linux preview packages are not published installers for this
 release.
 
-See the [published release notes](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.2/RELEASE_NOTES.md) and
+See the [published release notes](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest/download/RELEASE_NOTES.md) and
 [packaging documentation](packaging/README.md).
 
 Third-party licensing and corresponding-source obligations apply
@@ -328,7 +348,7 @@ consistent install location and signing identity can help permissions persist.
 Darkelf BitTorrent distributes dynamically linked open-source
 libraries, including Qt 6 and libtorrent.
 
-- [Third-party source archive](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/download/v0.1.2/Darkelf-BitTorrent-Third-Party-Source.tar.gz)
+- [Third-party source archive](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest/download/Darkelf-BitTorrent-Third-Party-Source.tar.gz)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Source availability](licensing/SOURCE_AVAILABILITY.md)
 - [LGPL library replacement](licensing/LGPL_RELINKING.md)
