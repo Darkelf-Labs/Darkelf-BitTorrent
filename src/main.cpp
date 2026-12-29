@@ -13,6 +13,7 @@
 #include <QElapsedTimer>
 #include <QCryptographicHash>
 #include <QtWidgets>
+#include "combo_popup.hpp"
 #include <QIcon>
 #include <QPainter>
 #include <QHelpEvent>
@@ -71,7 +72,7 @@ static const QList<Provider> catalogs{
 };
 static lt::settings_pack engineSettings(bool strict, bool localDiscovery) {
     lt::settings_pack p;
-    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.3");
+    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.4");
     p.set_bool(lt::settings_pack::enable_upnp,false);
     p.set_bool(lt::settings_pack::enable_natpmp,false);
     p.set_bool(lt::settings_pack::enable_lsd,localDiscovery);
@@ -101,7 +102,7 @@ static bool https(const QUrl &u) {
 static QNetworkRequest request(const QUrl &url) {
     QNetworkRequest r(url);
     r.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
-    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.3");
+    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.4");
     r.setTransferTimeout(45000);
     return r;
 }
@@ -1037,8 +1038,8 @@ class Window final : public QMainWindow {
         if(mode=="arxiv")p.lastArxiv=QDateTime::currentMSecsSinceEpoch();
         auto req=request(url);req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::SameOriginRedirectPolicy);
         if(url.host()=="commons.wikimedia.org"){
-            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.3 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
-            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.3 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.4 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.4 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
             req.setRawHeader("Accept","application/json");
         }
         req.setMaximumRedirectsAllowed(3);req.setTransferTimeout(attempt?30000:20000);
@@ -1174,7 +1175,7 @@ class Window final : public QMainWindow {
         auto *row=new QHBoxLayout;p.query=new QLineEdit;
         p.query->setPlaceholderText(pdf?"Search PDF titles, documents or topics":video?"Search videos, channels or topics":"Search book titles, authors or comics");
         row->addWidget(p.query,1);p.search=button("Search",row,[this,&p]{mediaSearch(p);},true);v->addLayout(row);
-        row=new QHBoxLayout;p.provider=new QComboBox;
+        row=new QHBoxLayout;p.provider=new darkelf::ComboBox;
         if(pdf){
             p.provider->addItem("Wikimedia Commons — documents","commons");
             p.provider->addItem("Internet Archive — public-domain PDFs","archive");
@@ -1270,7 +1271,7 @@ class Window final : public QMainWindow {
         queue=table({"Name","Status","Progress","Size","Down","Up","Peers","ETA","Location"});v->addWidget(queue,1);
         searchHeading=page("Torrent Search",&v)->findChild<QLabel*>("heading");
         auto *row=new QHBoxLayout;term=new QLineEdit;term->setPlaceholderText("Search for files or archives");row->addWidget(term,1);searchButton=button("Search",row,[this]{search();},true);v->addLayout(row);
-        row=new QHBoxLayout;scope=new QComboBox;row->addWidget(scope,1);category=new QComboBox;
+        row=new QHBoxLayout;scope=new darkelf::ComboBox;row->addWidget(scope,1);category=new darkelf::ComboBox;
         for(const QString &c:QStringList{"all","anime","books","games","movies","music","pictures","software","tv"})category->addItem(c=="all"?"All categories":c,c);row->addWidget(category);button("Manage providers",row,[this]{nav->setCurrentRow(5);});v->addLayout(row);
         row=new QHBoxLayout;auto *searchFeed=new QLineEdit;searchFeed->setPlaceholderText("HTTPS RSS / Atom feed URL");row->addWidget(searchFeed,1);
         button("Add RSS feed",row,[this,searchFeed]{addFeed(searchFeed);});
@@ -1391,7 +1392,11 @@ class Window final : public QMainWindow {
             colorGrid->addWidget(swatch,colorIndex/5,colorIndex%5,Qt::AlignCenter);
             ++colorIndex;
             connect(swatch,&QAbstractButton::clicked,this,[this,id]{
+                if(settings.value("Appearance/Accent","violet").toString()==id)return;
                 settings.setValue("Appearance/Accent",id);settings.sync();
+#ifdef Q_OS_MACOS
+                darkelfWindowChrome(this,darkelf::chromeColor(id));
+#endif
                 darkelf::applyAccent(*qApp,id);
                 for(int j=0;j<nav->count();++j){
                     auto *item=nav->item(j);
@@ -1400,7 +1405,6 @@ class Window final : public QMainWindow {
                 }
 #ifdef Q_OS_MACOS
                 darkelfBtAppMenu_accent(darkelf::accentHex(id).toUtf8().constData());
-                darkelfWindowChrome(this,darkelf::chromeColor(id));
 #endif
             });
         }
@@ -1425,7 +1429,7 @@ class Window final : public QMainWindow {
         auto limits=[this,up,down]{lt::settings_pack p;p.set_int(lt::settings_pack::download_rate_limit,down->value()*1024);p.set_int(lt::settings_pack::upload_rate_limit,up->value()*1024);engine.apply_settings(p);settings.setValue("up",up->value());settings.setValue("down",down->value());};
         connect(up,&QSpinBox::valueChanged,this,[limits](int){limits();});connect(down,&QSpinBox::valueChanged,this,[limits](int){limits();});limits();
         form=darkelf::settingsForm(settingsCards,"Network & Privacy");
-        auto *encryption=new QComboBox;
+        auto *encryption=new darkelf::ComboBox;
         encryption->addItem("Compatible — prefer encrypted peers",false);
         encryption->addItem("Strict — require peer encryption",true);
         encryption->setCurrentIndex(settings.value("strictPeerEncryption",false).toBool()?1:0);
@@ -1464,7 +1468,7 @@ class Window final : public QMainWindow {
         auto *discover=new QWidget;auto *dv=new QVBoxLayout(discover);dv->setContentsMargins(12,12,12,12);dv->setSpacing(10);
         rssTabs->addTab(discover,"Discover feeds");
         row=new QHBoxLayout;rssFilter=new QLineEdit;rssFilter->setPlaceholderText("Find publishers, topics or feed links");rssFilter->setClearButtonEnabled(true);row->addWidget(rssFilter,1);
-        rssCategory=new QComboBox;rssCategory->addItem("All categories",QString());
+        rssCategory=new darkelf::ComboBox;rssCategory->addItem("All categories",QString());
         QStringList cats;for(const auto &entry:darkelf::rss::directory){const auto c=directoryText(entry.category);if(!cats.contains(c))cats.append(c);}cats.sort();
         for(const auto &c:cats)rssCategory->addItem(c,c);row->addWidget(rssCategory);
         dv->addLayout(row);
@@ -1495,7 +1499,7 @@ class Window final : public QMainWindow {
         connect(rssList,&QTableWidget::itemSelectionChanged,this,savedSelection);
         connect(rssList,&QTableWidget::cellDoubleClicked,this,[this](int,int){auto url=selectedFeed(rssList);if(!url.isEmpty())openFeeds(url);});
         auto *articles=new QWidget;auto *av=new QVBoxLayout(articles);av->setContentsMargins(12,12,12,12);av->setSpacing(10);rssTabs->addTab(articles,"Articles");
-        row=new QHBoxLayout;rssScope=new QComboBox;rssScope->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);rssScope->setMinimumContentsLength(16);row->addWidget(rssScope,1);
+        row=new QHBoxLayout;rssScope=new darkelf::ComboBox;rssScope->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);rssScope->setMinimumContentsLength(16);row->addWidget(rssScope,1);
         rssQuery=new QLineEdit;rssQuery->setPlaceholderText("Search titles and summaries (blank = latest)");row->addWidget(rssQuery,2);
         rssReadButton=button("Search / refresh",row,[this]{readFeeds();},true);av->addLayout(row);
         connect(rssQuery,&QLineEdit::returnPressed,this,[this]{readFeeds();});
@@ -1633,7 +1637,7 @@ int main(int argc,char **argv) {
     QApplication app(argc,argv);
     app.setWindowIcon(QIcon(QStringLiteral(":/branding/application.png")));
     app.setApplicationName("Darkelf BitTorrent");app.setOrganizationName("Darkelf Labs");
-    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.3");
+    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.4");
     QApplication::setStyle("Fusion");
     const auto storage=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(storage);
     QLockFile lock(storage+"/instance.lock");if(!lock.tryLock(100)){QMessageBox::information(nullptr,"Darkelf BitTorrent","Another Darkelf instance is running.");return 1;}

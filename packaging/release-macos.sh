@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LGPL-3.0-only
 # Developer ID distribution pipeline. Run locally on macOS.
-# Usage: bash packaging/release-macos.sh build|draft
+# Usage: bash packaging/release-macos.sh build|draft|publish
 # Requires DARKELF_SIGN_IDENTITY (Developer ID Application name or SHA-1)
 # and DARKELF_NOTARY_PROFILE (existing local notarytool keychain profile).
 set -euo pipefail
@@ -61,7 +61,7 @@ PYNOTES
 }
 check_main() {
   git fetch origin main
-  git merge-base --is-ancestor FETCH_HEAD HEAD || die "Integrate remote main first (git pull --rebase origin main)"
+  [[ "$(git rev-parse FETCH_HEAD)" == "$COMMIT" ]] || die "Build from exact remote main"
 }
 case "${1:-}" in
 build)
@@ -209,7 +209,17 @@ PY
   ICON="$WORK/repo/branding/darkelf-volume.icns"
   test -s "$ICON"
   SETFILE="$(xcrun --find SetFile)"
-  GETFILEINFO="$(xcrun --find GetFileInfo)"
+  # FinderInfo flags are stored as a big-endian 16-bit value at offset 8.
+  has_custom_icon() {
+    python3 - "$1" <<'ICONPY'
+import subprocess, sys
+raw = subprocess.check_output(
+    ["/usr/bin/xattr", "-px", "com.apple.FinderInfo", sys.argv[1]], text=True)
+data = bytes.fromhex(raw)
+if len(data) != 32 or not (int.from_bytes(data[8:10], "big") & 0x0400):
+    raise SystemExit("Missing custom Finder icon flag: " + sys.argv[1])
+ICONPY
+  }
   cp "$ICON" "$STAGE/.VolumeIcon.icns"
   MOUNT="$WORK/mount"
   RW="$WORK/writable.dmg"
@@ -225,7 +235,7 @@ PY
   attached=1
   cmp "$ICON" "$MOUNT/.VolumeIcon.icns"
   "$SETFILE" -a C "$MOUNT"
-  [[ "$("$GETFILEINFO" -ac "$MOUNT")" == 1 ]]
+  has_custom_icon "$MOUNT"
   hdiutil detach "$MOUNT"
   attached=0
   hdiutil convert "$RW" -format UDZO -o "$DMG"
@@ -251,7 +261,7 @@ guard CommandLine.arguments.count == 3,
 }
 SWIFT
   xcrun swift "$WORK/set-file-icon.swift" "$DMG" "$ICON"
-  [[ "$("$GETFILEINFO" -ac "$DMG")" == 1 ]]
+  has_custom_icon "$DMG"
   xattr -p com.apple.ResourceFork "$DMG" >/dev/null
   verify_dmg "$DMG"
 
@@ -260,7 +270,7 @@ SWIFT
   hdiutil attach "$DMG" -readonly -nobrowse -owners off -mountpoint "$MOUNT"
   attached=1
   cmp "$ICON" "$MOUNT/.VolumeIcon.icns"
-  [[ "$("$GETFILEINFO" -ac "$MOUNT")" == 1 ]]
+  has_custom_icon "$MOUNT"
   mounted_app="$MOUNT/Darkelf BitTorrent.app"
   cmp branding/darkelf-bittorrent.icns "$mounted_app/Contents/Resources/darkelf-bittorrent.icns"
   codesign --verify --deep --strict --verbose=2 "$mounted_app"
@@ -271,13 +281,24 @@ SWIFT
   trap - EXIT
 
   # Optional ZIP carries Finder resource-fork metadata through downloads.
-  ditto -c -k --rsrc --sequesterRsrc --keepParent "$DMG" "$OUT/$ZIP"
-  mkdir "$WORK/zip-check"
+  mkdir "$WORK/zip-stage" "$WORK/zip-check"
+  ditto --rsrc "$DMG" "$WORK/zip-stage/$FILE"
+  ditto -c -k --rsrc --sequesterRsrc "$WORK/zip-stage" "$OUT/$ZIP"
   ditto -x -k --rsrc "$OUT/$ZIP" "$WORK/zip-check"
-  cmp "$DMG" "$WORK/zip-check/$FILE"
-  [[ "$("$GETFILEINFO" -ac "$WORK/zip-check/$FILE")" == 1 ]]
-  xattr -p com.apple.ResourceFork "$WORK/zip-check/$FILE" >/dev/null
-  xcrun stapler validate "$WORK/zip-check/$FILE"
+  EXTRACTED="$(python3 - "$WORK/zip-check" "$FILE" <<'ZIP_PY'
+from pathlib import Path
+import sys
+matches = [p for p in Path(sys.argv[1]).rglob(sys.argv[2])
+           if p.is_file() and "__MACOSX" not in p.parts]
+if len(matches) != 1:
+    raise SystemExit("Expected exactly one DMG in extracted Finder-icon ZIP")
+print(matches[0])
+ZIP_PY
+)"
+  cmp "$DMG" "$EXTRACTED"
+  has_custom_icon "$EXTRACTED"
+  xattr -p com.apple.ResourceFork "$EXTRACTED" >/dev/null
+  xcrun stapler validate "$EXTRACTED"
   # Checksums only after all modifications, signing and stapling.
   git archive --format=tar.gz --prefix=Darkelf-BitTorrent-source/ HEAD > "$OUT/source-${COMMIT:0:12}.tar.gz"
   printf '%s\n' "$COMMIT" > "$OUT/commit.txt"
@@ -286,13 +307,13 @@ SWIFT
   (cd "$OUT"; shasum -a 256 "$FILE" "$ZIP" source-*.tar.gz commit.txt installed-packages.txt RELEASE_NOTES.md app-notary.json dmg-notary.json > SHA256SUMS; shasum -a 256 -c SHA256SUMS)
   ditto --rsrc "$OUT" "$DEST"
   (cd "$DEST"; shasum -a 256 -c SHA256SUMS)
-  [[ "$("$GETFILEINFO" -ac "$DEST/$FILE")" == 1 ]]
+  has_custom_icon "$DEST/$FILE"
   xattr -p com.apple.ResourceFork "$DEST/$FILE" >/dev/null
   verify_dmg "$DEST/$FILE"
   echo "Developer ID signed, notarized, stapled, Gatekeeper assessed: $DEST/$FILE"
   echo "Still required: clean-system install test and third-party distribution license review."
   ;;
-draft)
+draft|publish)
   need gh
   check_main
   [[ -f "$DEST/commit.txt" && "$(cat "$DEST/commit.txt")" == "$COMMIT" ]] || die "Build the notarized DMG from this commit first"
@@ -310,16 +331,27 @@ PY
   repo=Darkelf-Labs/Darkelf-BitTorrent
   if gh release view "$TAG" --repo "$repo" >/dev/null 2>&1; then die "Release already exists; do not overwrite"; fi
   [[ -z "$(git ls-remote --tags origin "refs/tags/$TAG")" ]] || die "Tag already exists"
-  git push origin main
   [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$COMMIT" ]] || die "Remote main does not match artifact"
-  options=(--draft)
+  options=()
+  if [[ "$1" == draft ]]; then
+    options+=(--draft)
+  else
+    printf 'Publish signed %s after clean-system and corresponding-source checks? [yes/no] ' "$TAG"
+    read -r answer
+    [[ "$answer" == yes ]] || die "Publication cancelled"
+    if [[ "$VERSION" != *-alpha ]]; then options+=(--latest); fi
+  fi
   if [[ "$VERSION" == *-alpha ]]; then options+=(--prerelease); fi
   gh release create "$TAG" --repo "$repo" --target "$COMMIT" \
     "${options[@]}" --title "Darkelf BitTorrent $VERSION" --notes-file "$DEST/RELEASE_NOTES.md" \
     "$DEST/$FILE" "$DEST/$ZIP" "$DEST"/source-*.tar.gz "$DEST/commit.txt" \
     "$DEST/installed-packages.txt" "$DEST/SHA256SUMS" "$DEST/app-notary.json" \
     "$DEST/dmg-notary.json" "$DEST/RELEASE_NOTES.md"
-  echo "Draft created. Publish only after clean-system and bundled-license checks."
+  if [[ "$1" == draft ]]; then
+    echo "Draft created. Publish only after clean-system and bundled-license checks."
+  else
+    echo "===== RELEASE PUBLISHED ====="
+  fi
   ;;
-*) echo "Usage: bash packaging/release-macos.sh build|draft"; exit 2 ;;
+*) echo "Usage: bash packaging/release-macos.sh build|draft|publish"; exit 2 ;;
 esac

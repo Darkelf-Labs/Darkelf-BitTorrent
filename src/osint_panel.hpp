@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 #pragma once
 #include <QtWidgets>
+#include "combo_popup.hpp"
 #include <QtNetwork>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -78,7 +79,7 @@ class OsintPanel final : public QWidget {
         QNetworkRequest req(url);
         req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
         req.setMaximumRedirectsAllowed(5);req.setTransferTimeout(20000);
-        req.setRawHeader("User-Agent","Darkelf BitTorrent/0.1.0");
+        req.setRawHeader("User-Agent","Darkelf BitTorrent/0.1.4");
         req.setRawHeader("Accept",kev?"application/json":"application/rdap+json, application/json");
         auto *r=network.get(req);reply=r;
         auto body=std::make_shared<QByteArray>();
@@ -158,7 +159,7 @@ public:
         auto *layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,0,0);layout->setSpacing(12);
         auto *hint=new QLabel("Public domain, network registration and defensive vulnerability research. Queries go to your DNS resolver, RDAP registries or CISA’s public catalogue mirror.");
         hint->setWordWrap(true);layout->addWidget(hint);
-        auto *controls=new QHBoxLayout;mode=new QComboBox;
+        auto *controls=new QHBoxLayout;mode=new darkelf::ComboBox;
         mode->addItem("Domain registration (RDAP)","domain");mode->addItem("Public IP registration (RDAP)","ip");
         mode->addItem("DNS · IPv4 (A)","a");mode->addItem("DNS · IPv6 (AAAA)","aaaa");mode->addItem("DNS · Mail (MX)","mx");mode->addItem("DNS · Nameservers (NS)","ns");mode->addItem("CISA · Known vulnerabilities","kev");
         controls->addWidget(mode);query=new QLineEdit;query->setClearButtonEnabled(true);query->setPlaceholderText("example.com");controls->addWidget(query,1);
