@@ -10,7 +10,21 @@ ICON="$3"
 [[ -d "$STAGE" && -s "$ICON" && ! -e "$DMG" ]]
 # Require Xcode CLI tools rather than silently producing unbranded output.
 SETFILE="$(xcrun --find SetFile)"
-GETFILEINFO="$(xcrun --find GetFileInfo)"
+# Verify the Finder custom icon flag directly, as in production releases.
+has_custom_icon() {
+  python3 - "$1" <<'ICONPY'
+import subprocess, sys
+raw = subprocess.check_output(
+    ["/usr/bin/xattr", "-px", "com.apple.FinderInfo", sys.argv[1]],
+    text=True
+)
+data = bytes.fromhex(raw)
+if len(data) != 32 or not (
+    int.from_bytes(data[8:10], "big") & 0x0400
+):
+    raise SystemExit("Missing custom Finder icon flag: " + sys.argv[1])
+ICONPY
+}
 TEMP="$(mktemp -d "${TMPDIR:-/tmp}/darkelf-dmg.XXXXXX")"
 # hdiutil requires an absolute, existing mountpoint.
 MOUNT="$TEMP/mount"
@@ -40,7 +54,7 @@ hdiutil attach "$RW" -nobrowse -owners off -mountpoint "$MOUNT"
 attached=1
 cmp -s "$ICON" "$MOUNT/.VolumeIcon.icns"
 "$SETFILE" -a C "$MOUNT"
-[[ "$("$GETFILEINFO" -a C "$MOUNT")" == 1 ]]
+has_custom_icon "$MOUNT"
 hdiutil detach "$MOUNT"
 attached=0
 hdiutil convert "$RW" -format UDZO -o "$DMG"
@@ -50,13 +64,13 @@ mkdir -p "$MOUNT"
 hdiutil attach "$DMG" -readonly -nobrowse -owners off -mountpoint "$MOUNT"
 attached=1
 cmp -s "$ICON" "$MOUNT/.VolumeIcon.icns"
-[[ "$("$GETFILEINFO" -a C "$MOUNT")" == 1 ]]
+has_custom_icon "$MOUNT"
 hdiutil detach "$MOUNT"
 attached=0
 # Apply the same disk artwork to the Finder file itself. The image's data
 # fork remains unchanged; Finder custom icon metadata is external to it.
 xcrun swift "$(dirname "$0")/set-dmg-file-icon.swift" "$DMG" "$ICON"
-[[ "$("$GETFILEINFO" -a C "$DMG")" == 1 ]]
+has_custom_icon "$DMG"
 xattr -p com.apple.ResourceFork "$DMG" >/dev/null
 hdiutil verify "$DMG"
 echo "Verified branded compressed DMG volume and local Finder file icon: $DMG"
