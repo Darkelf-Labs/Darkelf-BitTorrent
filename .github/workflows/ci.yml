@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
+        os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -48,11 +48,33 @@ jobs:
   full-macos:
     name: Full Qt/libtorrent (macOS)
     runs-on: macos-15
-    timeout-minutes: 45
+    concurrency:
+      group: darkelf-hosted-macos-arm64
+      cancel-in-progress: false
+      queue: max
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Install dependencies
         run: brew install cmake qtbase libtorrent-rasterbar
+      - name: Configure core-only build (macOS)
+        run: cmake -S . -B build-core -DDARKELF_CORE_TESTS_ONLY=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Build core-only tests (macOS)
+        run: cmake --build build-core --config Release --parallel
+      - name: Run core-only tests (macOS)
+        run: ctest --test-dir build-core -C Release --output-on-failure
+      - run: python3 tests/test_plugin_host.py
       - run: bash build-macos.sh --build-only
+  core-macos-status:
+    name: Core tests (macos-15)
+    needs: full-macos
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require macOS validation
+        env:
+          MACOS_RESULT: ${{ needs.full-macos.result }}
+        run: test "$MACOS_RESULT" = success
