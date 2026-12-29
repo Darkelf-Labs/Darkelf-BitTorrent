@@ -66,11 +66,12 @@ static const QList<Provider> catalogs{
     {"Debian — PPC64EL","https://cdimage.debian.org/debian-cd/current/ppc64el/bt-cd/","torrent"},
     {"Debian — RISCV64","https://cdimage.debian.org/debian-cd/current/riscv64/bt-cd/","torrent"},
     {"Debian — S390X","https://cdimage.debian.org/debian-cd/current/s390x/bt-cd/","torrent"},
-    {"Ubuntu 24.04 LTS","https://releases.ubuntu.com/24.04/","torrent"}
+    {"Ubuntu 24.04 LTS","https://releases.ubuntu.com/24.04/","torrent"},
+    {"Internet Archive (PD / CC0)","https://archive.org/advancedsearch.php","archive"}
 };
 static lt::settings_pack engineSettings(bool strict, bool localDiscovery) {
     lt::settings_pack p;
-    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.2");
+    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.3");
     p.set_bool(lt::settings_pack::enable_upnp,false);
     p.set_bool(lt::settings_pack::enable_natpmp,false);
     p.set_bool(lt::settings_pack::enable_lsd,localDiscovery);
@@ -100,7 +101,7 @@ static bool https(const QUrl &u) {
 static QNetworkRequest request(const QUrl &url) {
     QNetworkRequest r(url);
     r.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
-    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.2");
+    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.3");
     r.setTransferTimeout(45000);
     return r;
 }
@@ -691,7 +692,37 @@ class Window final : public QMainWindow {
         if(active>0)--active;
         showSearchStatus();
     }
+    void startArchiveTorrents(const Provider &p,const QString &query,quint64 id) {
+        const auto url=darkelf::media::archiveTorrentQuery(query,category->currentData().toString());
+        if(!https(url)){++failures;log("Internet Archive: enter a title or *.");return;}
+        ++active;
+        fetchSearch(url,2*1024*1024,p.name,id,[this,p,id](const QByteArray &bytes,const QUrl &base){
+            if(!darkelf::media::httpsHost(base,"archive.org"))return QString("Unexpected archive response host.");
+            QJsonParseError error;
+            const auto doc=QJsonDocument::fromJson(bytes,&error);
+            if(error.error!=QJsonParseError::NoError||!doc.isObject()||!doc.object().value("response").toObject().value("docs").isArray())
+                return QString("Invalid catalogue response.");
+            const auto batch=darkelf::media::archiveItems(doc.object(),1);
+            int count=0;
+            for(const auto &item:batch.rows){
+                if(count++>=12)break;
+                const auto archiveId=item.url.fileName();
+                ++active;
+                fetchSearch(item.url,4*1024*1024,p.name,id,[this,p,item,archiveId](const QByteArray &data,const QUrl &metadataUrl){
+                    if(!darkelf::media::httpsHost(metadataUrl,"archive.org"))return QString("Unexpected metadata host.");
+                    QJsonParseError e;
+                    const auto metadata=QJsonDocument::fromJson(data,&e);
+                    if(e.error!=QJsonParseError::NoError||!metadata.isObject())return QString("Invalid item metadata.");
+                    const auto torrent=darkelf::media::archiveTorrentFile(metadata.object(),archiveId);
+                    if(!torrent.isEmpty())appendResult(item.title,"—",p.name,torrent.toString(QUrl::FullyEncoded),"torrent",item.rights);
+                    return QString{};
+                });
+            }
+            return QString{};
+        });
+    }
     void startCatalog(const Provider &p,const QString &query,quint64 id) {
+        if(p.kind=="archive"){startArchiveTorrents(p,query,id);return;}
         ++active;
         fetchSearch(QUrl(p.endpoint),48*1024*1024,p.name,id,[this,p,query](const QByteArray &bytes,const QUrl &base){
             const QString html=QString::fromUtf8(bytes);
@@ -825,7 +856,10 @@ class Window final : public QMainWindow {
         QString key=scope->currentData().toString();
         for(int i=0;i<catalogs.size();++i){
             const auto &p=catalogs[i];
-            if(key==QString::number(i)||(key=="linux"&&p.kind=="torrent"))startCatalog(p,q,generation);
+            const auto selectedCategory=category->currentData().toString();
+            if(key==QString::number(i)||(key=="linux"&&p.kind=="torrent")||
+               (key=="external"&&(p.kind=="archive"||(p.kind=="torrent"&&(selectedCategory=="all"||selectedCategory=="software")))))
+                startCatalog(p,q,generation);
         }
         if(key=="external") {
             for(const auto &p:plugins)if(pluginReady(p))startPlugin(p,q,generation);
@@ -905,7 +939,7 @@ class Window final : public QMainWindow {
         else addLink(url);
     }
     void fillProviders() {
-        const QSignalBlocker blocker(scope);auto current=scope->currentData().toString();scope->clear();scope->addItem("All imported torrent providers","external");scope->addItem("RSS feeds only","rss");
+        const QSignalBlocker blocker(scope);auto current=scope->currentData().toString();scope->clear();scope->addItem("All torrent providers","external");scope->addItem("Internet Archive (PD / CC0)",QString::number(catalogs.size()-1));scope->addItem("RSS feeds only","rss");
         for(const auto &feed:rssFeeds)scope->addItem(feedLabel(feed),"feed:"+feed);
         providers->setRowCount(0);
         for(int i=0;i<catalogs.size();++i){
@@ -1003,8 +1037,8 @@ class Window final : public QMainWindow {
         if(mode=="arxiv")p.lastArxiv=QDateTime::currentMSecsSinceEpoch();
         auto req=request(url);req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::SameOriginRedirectPolicy);
         if(url.host()=="commons.wikimedia.org"){
-            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.2 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
-            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.2 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.3 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.3 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
             req.setRawHeader("Accept","application/json");
         }
         req.setMaximumRedirectsAllowed(3);req.setTransferTimeout(attempt?30000:20000);
@@ -1243,7 +1277,7 @@ class Window final : public QMainWindow {
         button("Manage RSS",row,[this]{nav->setCurrentRow(8);});v->addLayout(row);
         includeRss=new QCheckBox("Include RSS feeds with general search (title match)");includeRss->setChecked(settings.value("includeRss",true).toBool());
         connect(includeRss,&QCheckBox::toggled,this,[this](bool value){settings.setValue("includeRss",value);});v->addWidget(includeRss);
-        searchStatus=new QLabel("Choose a provider and enter a search term.");searchStatus->setWordWrap(true);v->addWidget(searchStatus);
+        searchStatus=new QLabel("Search native providers immediately, or select an optional imported provider.");searchStatus->setWordWrap(true);v->addWidget(searchStatus);
         results=table({"Name","Size","Provider","Transfer type"});v->addWidget(results,1);
         row=new QHBoxLayout;button("Copy selected link",row,[this]{int i=results->currentRow();if(i>=0&&results->item(i,0))QApplication::clipboard()->setText(results->item(i,0)->data(Qt::UserRole).toString());});row->addStretch();
         auto *resultAction=button("Download selected",row,[this]{chooseResult();},true);resultAction->setEnabled(false);v->addLayout(row);
@@ -1297,7 +1331,7 @@ class Window final : public QMainWindow {
         page("Direct Downloads",&v);row=new QHBoxLayout;directUrl=new QLineEdit;directUrl->setPlaceholderText("HTTPS file URL (ZIM, PDF, EPUB, comics, video)");row->addWidget(directUrl,1);button("Save file",row,[this]{download(QUrl(directUrl->text().trimmed(),QUrl::StrictMode));},true);v->addLayout(row);
         directStatus=new QLabel("Downloads save automatically to the destination in Settings.");v->addWidget(directStatus);jobs=table({"File","Status","Progress","Destination","Speed","ETA"});v->addWidget(jobs,1);
         page("Search Providers",&v);providers=table({"Provider","Implementation","Source","Status"});v->addWidget(providers,1);
-        providerStatus=new QLabel("External providers run from local app storage. For an old Desktop provider, enter its path explicitly or retry the local copy.");providerStatus->setWordWrap(true);v->addWidget(providerStatus);
+        providerStatus=new QLabel("Native torrent catalogues are ready on first launch. Optional external providers run from local app storage; import only trusted scripts.");providerStatus->setWordWrap(true);v->addWidget(providerStatus);
         auto *pluginPath=new QLineEdit;pluginPath->setPlaceholderText("Optional existing plugin directory or .py file");v->addWidget(pluginPath);
         auto *trust=new QCheckBox("I trust the local Python plugins (they run with my account permissions).");v->addWidget(trust);
         row=new QHBoxLayout;auto *bulk=button("Register all detected",row,[this,pluginPath]{importPlugins(pluginPath->text());},true);bulk->setEnabled(false);
@@ -1599,7 +1633,7 @@ int main(int argc,char **argv) {
     QApplication app(argc,argv);
     app.setWindowIcon(QIcon(QStringLiteral(":/branding/application.png")));
     app.setApplicationName("Darkelf BitTorrent");app.setOrganizationName("Darkelf Labs");
-    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.2");
+    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.3");
     QApplication::setStyle("Fusion");
     const auto storage=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(storage);
     QLockFile lock(storage+"/instance.lock");if(!lock.tryLock(100)){QMessageBox::information(nullptr,"Darkelf BitTorrent","Another Darkelf instance is running.");return 1;}
