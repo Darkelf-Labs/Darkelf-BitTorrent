@@ -40,3 +40,19 @@ No release signing keys are required or used.
 For local testing, run the appropriate package-*.sh script from this folder's
 repository. Each run requires a fresh build-packaging directory, which is
 ignored by the existing /build-*/ rule. Rename previous output to retain it.
+
+## Production macOS release
+
+Run on macOS from a clean, reviewed main branch. Set the installed Developer ID
+Application signing identity and existing notarytool Keychain profile, then run:
+
+    bash packaging/release-macos.sh build
+
+After the build, verify the signed/stapled DMG on a clean system and confirm
+release-specific third-party corresponding-source availability and redistribution
+obligations. Publish the validated assets directly (no draft):
+
+    bash packaging/release-macos.sh publish
+
+The raw DMG, Finder-icon ZIP, source snapshot, checksums, package inventory,
+notary receipts and release notes are included. PyPI publication is separate.

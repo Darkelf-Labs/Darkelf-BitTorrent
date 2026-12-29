@@ -99,6 +99,21 @@ inline QString accentStyle(const QString &id) {
         QPushButton:focus { border-color:#b27cde; }
         QPushButton:hover:!enabled { background:#18131d; }
         QComboBox:hover,QLineEdit:hover,QSpinBox:hover { border-color:#9e63cc; }
+        QComboBox#darkelfRoundedCombo {
+            background:transparent;border:1px solid transparent;border-radius:8px;
+            padding:8px 12px;min-height:20px;
+        }
+        QComboBox#darkelfRoundedCombo:hover,QComboBox#darkelfRoundedCombo:focus {
+            border:1px solid transparent;
+        }
+        QWidget#darkelfRoundedPopup { background:transparent;border:0; }
+        QListView#darkelfComboList { background:#1a1520;border:0;outline:0;padding:0; }
+        QWidget#darkelfComboViewport { background:#1a1520;border:0; }
+        QListView#darkelfComboList::item,
+        QListView#darkelfComboList::item:hover,
+        QListView#darkelfComboList::item:selected,
+        QListView#darkelfComboList::item:selected:hover { background:transparent;border:0;padding:0; }
+
         QScrollBar::handle:vertical:hover,QScrollBar::handle:horizontal:hover { background:#9e63cc; }
         QProgressBar { border:1px solid #493657;border-radius:5px;text-align:center; }
         QProgressBar::chunk { background:#70439a;border-radius:4px; }
@@ -128,6 +143,7 @@ inline QString accentStyle(const QString &id) {
     return style+chrome;
 }
 inline void applyAccent(QApplication &app, const QString &id) {
+    app.setProperty("darkelfAccentId",id);
     QPalette palette = app.palette();
     const auto shade = [&id](const char *hex) {
         return accentTint(QColor(QString::fromLatin1(hex)),id);

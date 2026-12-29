@@ -2,25 +2,161 @@
 #import <Cocoa/Cocoa.h>
 #include <QWidget>
 #include <QColor>
+#include <QPointer>
+#include <QTimer>
+#include <QEvent>
 
-void darkelfWindowChrome(QWidget *window,const QColor &chrome)
-{
-    @try {
-        NSView *view = reinterpret_cast<NSView *>(window->winId());
-        NSWindow *native = view.window;
-        if (!native) return;
-        native.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
-        native.titlebarAppearsTransparent = YES;
-        native.titleVisibility = NSWindowTitleHidden;
-        if (chrome.isValid()) {
-            native.backgroundColor = [NSColor colorWithSRGBRed:chrome.redF()
-                     green:chrome.greenF() blue:chrome.blueF() alpha:1.0];
-            [native.contentView.superview setNeedsDisplay:YES];
-            [native displayIfNeeded];
-        }
-    } @catch (NSException *exception) {
-        NSLog(@"Darkelf window appearance unavailable: %@", exception.name);
+namespace {
+class ChromeController final : public QObject {
+    QPointer<QWidget> window_;
+    QColor chrome_;
+    QTimer settled_;
+    bool transitioning_ = false;
+    bool repaintPending_ = false;
+    NSWindow *observed_ = nil;
+    NSMutableArray *tokens_ = [[NSMutableArray alloc] init];
+
+    void removeObservers() {
+        NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+        for (id token in tokens_) [center removeObserver:token];
+        [tokens_ removeAllObjects];
+        [observed_ release];
+        observed_ = nil;
+        transitioning_ = false;
     }
+
+    void observe(NSWindow *native) {
+        if (native == observed_) return;
+        removeObservers();
+        observed_ = [native retain];
+        if (!native) return;
+        NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+        NSArray *names = @[
+            NSWindowWillEnterFullScreenNotification,
+            NSWindowWillExitFullScreenNotification,
+            NSWindowDidEnterFullScreenNotification,
+            NSWindowDidExitFullScreenNotification,
+            NSWindowDidDeminiaturizeNotification,
+            NSWindowDidBecomeKeyNotification,
+            NSWindowDidEndLiveResizeNotification,
+            NSWindowDidChangeScreenNotification
+        ];
+        for (NSString *name in names) {
+            id token = [center addObserverForName:name object:native queue:nil
+                                       usingBlock:^(NSNotification *note) {
+                if ([note.name isEqualToString:NSWindowWillEnterFullScreenNotification] ||
+                    [note.name isEqualToString:NSWindowWillExitFullScreenNotification]) {
+                    transitioning_ = true;
+                    settled_.stop();
+                    return;
+                }
+                if ([note.name isEqualToString:NSWindowDidEnterFullScreenNotification] ||
+                    [note.name isEqualToString:NSWindowDidExitFullScreenNotification])
+                    transitioning_ = false;
+                schedule();
+            }];
+            [tokens_ addObject:token];
+        }
+    }
+
+    void refresh() {
+        if (!window_ || !window_->isVisible() || window_->isMinimized() ||
+            !window_->effectiveWinId() || !chrome_.isValid()) return;
+        @try {
+            NSView *view = reinterpret_cast<NSView *>(window_->effectiveWinId());
+            NSWindow *native = view.window;
+            observe(native);
+            if (!native || transitioning_ || window_->isFullScreen() ||
+                (native.styleMask & NSWindowStyleMaskFullScreen)) return;
+            // The color update must not animate or modify the frame. AppKit
+            // owns native window geometry and Qt owns the client layout.
+            NSColor *next = [NSColor colorWithSRGBRed:chrome_.redF()
+                          green:chrome_.greenF() blue:chrome_.blueF() alpha:1.0];
+            const bool needsAppearance = ![native.appearance.name isEqualToString:NSAppearanceNameDarkAqua];
+            const bool needsTitle = native.titleVisibility != NSWindowTitleHidden;
+            const bool needsTransparency = !native.titlebarAppearsTransparent;
+            const bool needsColor = ![native.backgroundColor isEqual:next];
+            const bool forceRepaint = repaintPending_;
+            repaintPending_ = false;
+            if (!needsAppearance && !needsTitle && !needsTransparency && !needsColor) {
+                if (forceRepaint) [native.contentView.superview setNeedsDisplay:YES];
+                return;
+            }
+            [NSAnimationContext beginGrouping];
+            @try {
+                NSAnimationContext *context = [NSAnimationContext currentContext];
+                context.duration = 0;
+                context.allowsImplicitAnimation = NO;
+                if (needsAppearance)
+                    native.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+                if (needsTitle) native.titleVisibility = NSWindowTitleHidden;
+                if (needsTransparency) native.titlebarAppearsTransparent = YES;
+                if (needsColor || needsAppearance || needsTransparency)
+                    native.backgroundColor = next;
+                [native.contentView.superview setNeedsDisplay:YES];
+            } @finally {
+                [NSAnimationContext endGrouping];
+            }
+        } @catch (NSException *exception) {
+            NSLog(@"Darkelf window appearance unavailable: %@", exception.name);
+        }
+    }
+
+    void schedule() {
+        if (transitioning_) return;
+        // One coalesced refresh after the native transition settles.
+        repaintPending_ = true;
+        settled_.start(150);
+    }
+protected:
+    bool eventFilter(QObject *watched,QEvent *event) override {
+        if (watched == window_.data()) {
+            switch (event->type()) {
+            case QEvent::Show:
+            case QEvent::WindowActivate:
+            case QEvent::WindowStateChange:
+                schedule();
+                break;
+            case QEvent::WinIdChange:
+                // A recreated NSWindow needs to be observed even if a
+                // transition notification from the old window was lost.
+                repaintPending_ = true;
+                settled_.start(150);
+                break;
+            default: break;
+            }
+        }
+        return QObject::eventFilter(watched,event);
+    }
+public:
+    explicit ChromeController(QWidget *window) : QObject(window),window_(window) {
+        settled_.setSingleShot(true);
+        connect(&settled_,&QTimer::timeout,this,[this]{refresh();});
+        window->installEventFilter(this);
+    }
+    ~ChromeController() override {
+        removeObservers();
+        [tokens_ release];
+    }
+    void setColor(const QColor &color) {
+        if (chrome_ == color) return;
+        chrome_ = color;
+        refresh();
+        // Qt applies the palette and stylesheet in this same event.
+        // Check once on the next event-loop pass, not with repeated timers.
+        if(!transitioning_)settled_.start(0);
+    }
+};
+}
+
+void darkelfWindowChrome(QWidget *window,const QColor &chrome) {
+    static QPointer<ChromeController> controller;
+    if (!window) return;
+    if (!controller || controller->parent() != window) {
+        if (controller) delete controller.data();
+        controller = new ChromeController(window);
+    }
+    controller->setColor(chrome);
 }
 
 // Copyright Darkelf Shadow CE contributors.

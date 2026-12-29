@@ -56,8 +56,8 @@ Kiwix Reader is a separate installation.
 
 The PyPI launcher installs and verifies the packaged native app on first launch.
 Check the published package's supported macOS version before installing.
-The source changes described below are available to PyPI users after the 0.1.3
-wheel is published.
+PyPI packages are published separately from GitHub releases. Check the version
+shown on PyPI to determine which updates are available there.
 
 ### Release verification
 
@@ -89,7 +89,7 @@ self-contained distribution. Use `--build-only` to skip launching or
 bundle ID, lock file, settings and metadata directory and defaults to the
 system Downloads folder. No existing apps are deleted.
 
-## First-launch search (0.1.3 source)
+## First-launch search
 
 Torrent Search includes native Internet Archive (explicit public-domain/CC0
 metadata and public torrent-file verification) and official Linux torrents
@@ -98,6 +98,14 @@ categories map to Archive video and audio records. Results and peer availability
 depend on the remote service; rights metadata is supplied by the catalogue and
 is not a legal guarantee. Use only material you are authorized to download.
 Other providers remain optional and existing registrations are preserved.
+
+## Appearance and window behavior
+
+Violet is the default accent for new installations. Ten selectable presets
+apply to the main window, navigation and controls. Rounded dropdowns use
+opaque themed surfaces, visible chevrons, hover feedback and keyboard selection.
+On macOS, title-bar appearance is refreshed after native window transitions
+without changing window geometry. Existing saved accent preferences remain intact.
 
 ## Features
 
@@ -348,7 +356,7 @@ consistent install location and signing identity can help permissions persist.
 Darkelf BitTorrent distributes dynamically linked open-source
 libraries, including Qt 6 and libtorrent.
 
-- [Third-party source archive](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest/download/Darkelf-BitTorrent-Third-Party-Source.tar.gz)
+- [Release-specific source assets and records](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 - [Source availability](licensing/SOURCE_AVAILABILITY.md)
 - [LGPL library replacement](licensing/LGPL_RELINKING.md)

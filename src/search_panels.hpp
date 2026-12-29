@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 #pragma once
 #include <QtWidgets>
+#include "combo_popup.hpp"
 #include <QtNetwork>
 #include <QPdfWriter>
 #include <QSaveFile>
@@ -71,7 +72,7 @@ inline void primary(QPushButton *b) { b->setProperty("primary",true);b->setObjec
 inline bool secure(const QUrl &u){ return u.isValid()&&u.scheme()=="https"&&!u.host().isEmpty()&&u.userInfo().isEmpty(); }
 inline QNetworkRequest req(const QUrl &u) {
     QNetworkRequest r(u);
-    r.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.2 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+    r.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.4 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
     r.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::SameOriginRedirectPolicy);
     r.setTransferTimeout(30000);r.setMaximumRedirectsAllowed(3);
     return r;
@@ -80,7 +81,7 @@ using Response=std::function<void(QByteArray,QString,QUrl)>;
 inline QNetworkReply *get(QNetworkAccessManager &network,const QUrl &url,QObject *owner,
                           qint64 limit,Response handler,bool json=false) {
     auto request=req(url);
-    if(json){request.setRawHeader("Accept","application/json");request.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.2 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");}
+    if(json){request.setRawHeader("Accept","application/json");request.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.4 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");}
     auto *r=network.get(request);
     auto bytes=std::make_shared<QByteArray>();auto issue=std::make_shared<QString>();
     auto read=[r,bytes,issue,limit]{
@@ -171,7 +172,7 @@ public:
         auto *line=new QHBoxLayout;
         query=new QLineEdit;query->setPlaceholderText(zim?"Language, collection, edition or *":"Distribution, version, architecture or *");
         line->addWidget(query,1);searchButton=new QPushButton("Search");primary(searchButton);line->addWidget(searchButton);layout->addLayout(line);
-        provider=new QComboBox;provider->addItem(zim?"All ZIM archives":"All Linux distributions");
+        provider=new darkelf::ComboBox;provider->addItem(zim?"All ZIM archives":"All Linux distributions");
         for(const auto &source:endpoints)provider->addItem(source.title);
         layout->addWidget(provider);
         status=new QLabel("Loading catalogue…");status->setWordWrap(true);status->setTextFormat(Qt::PlainText);layout->addWidget(status);
@@ -262,7 +263,7 @@ public:
         auto *layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,0,0);layout->setSpacing(10);
         auto *line=new QHBoxLayout;query=new QLineEdit;query->setPlaceholderText("Search Wikipedia articles by title or topic");line->addWidget(query,1);
         searchButton=new QPushButton("Search");primary(searchButton);line->addWidget(searchButton);layout->addLayout(line);
-        line=new QHBoxLayout;language=new QComboBox;
+        line=new QHBoxLayout;language=new darkelf::ComboBox;
         const QList<QPair<QString,QString>> languages{{"English","en"},{"Vietnamese","vi"},{"Spanish","es"},{"French","fr"},{"German","de"},{"Chinese","zh"},{"Japanese","ja"},{"Portuguese","pt"},{"Arabic","ar"},{"Russian","ru"}};
         for(const auto &l:languages)language->addItem(l.first,l.second);line->addWidget(language,1);
         nextButton=new QPushButton("Next page");nextButton->setEnabled(false);line->addWidget(nextButton);layout->addLayout(line);

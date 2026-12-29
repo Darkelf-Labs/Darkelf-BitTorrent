@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.4
+
+- Repair macOS title-bar accent synchronization after fullscreen, minimize and restore.
+- Replace dropdown rendering with rounded opaque themed controls and popup rows.
+- Preserve selected accent, hover feedback, chevrons and keyboard navigation.
+- Add Qt offscreen rendering and selection regression tests for all ten presets.
+- Harden production DMG Finder-icon and ZIP metadata verification.
+- See [release notes](docs/releases/v0.1.4.md).
+
 ## 0.1.3
 
 - Enable native torrent search on clean installs, independently of Python plugins.
