@@ -10,6 +10,7 @@
 
 [![Release](https://img.shields.io/github/v/release/Darkelf-Labs/Darkelf-BitTorrent?color=8955ed)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18927/badge)](https://www.bestpractices.dev/projects/18927)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Darkelf-Labs/Darkelf-BitTorrent/badge)](https://scorecard.dev/viewer/?uri=github.com/Darkelf-Labs/Darkelf-BitTorrent)
 [![PyPI](https://img.shields.io/pypi/v/darkelf-bittorrent?color=8955ed)](https://pypi.org/project/darkelf-bittorrent/)
 [![License](https://img.shields.io/badge/License-LGPL--3.0--only-8955ed)](LICENSE)
 [![Native CI](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/ci.yml/badge.svg)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/ci.yml)
