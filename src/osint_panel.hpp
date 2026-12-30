@@ -79,7 +79,7 @@ class OsintPanel final : public QWidget {
         QNetworkRequest req(url);
         req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
         req.setMaximumRedirectsAllowed(5);req.setTransferTimeout(20000);
-        req.setRawHeader("User-Agent","Darkelf BitTorrent/0.1.4");
+        req.setRawHeader("User-Agent","Darkelf BitTorrent/0.1.5");
         req.setRawHeader("Accept",kev?"application/json":"application/rdap+json, application/json");
         auto *r=network.get(req);reply=r;
         auto body=std::make_shared<QByteArray>();
@@ -168,7 +168,7 @@ public:
         status=new QLabel("Search results are kept only in memory.");status->setTextFormat(Qt::PlainText);status->setWordWrap(true);layout->addWidget(status);
         results=new QTableWidget(0,3);results->setHorizontalHeaderLabels({"Record","Value","Source"});
         results->verticalHeader()->hide();results->verticalHeader()->setDefaultSectionSize(34);
-        results->setAlternatingRowColors(true);results->setShowGrid(false);results->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        results->setAlternatingRowColors(true);results->setShowGrid(true);results->setGridStyle(Qt::SolidLine);results->setEditTriggers(QAbstractItemView::NoEditTriggers);
         results->setSelectionBehavior(QAbstractItemView::SelectRows);results->setSelectionMode(QAbstractItemView::SingleSelection);
         results->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);results->setColumnWidth(0,170);results->setColumnWidth(2,180);
         layout->addWidget(results,1);

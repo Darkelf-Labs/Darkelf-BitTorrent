@@ -107,6 +107,8 @@ opaque themed surfaces, visible chevrons, hover feedback and keyboard selection.
 On macOS, title-bar appearance is refreshed after native window transitions
 without changing window geometry. Existing saved accent preferences remain intact.
 
+All data tables feature accent-aware horizontal and vertical dividers, aligned column headers and adjustable column widths.
+
 ## Features
 
 - Magnet links, local torrent metadata, HTTPS .torrent URLs, pause, resume,
