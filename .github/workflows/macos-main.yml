@@ -1,0 +1,138 @@
+name: Trusted macOS CI
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  private-macos-main:
+    name: Private macOS ARM64 validation (main)
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions: {}
+    environment: darkelf-private-macos-ci
+    steps:
+      - name: Dispatch and verify exact-main private validation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DARKELF_PRIVATE_ACTIONS_TOKEN }}
+          PROJECT: bittorrent
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test -n "$GH_TOKEN" || { echo "Private Actions token is missing."; exit 1; }
+          infra=Darkelf-Labs/Darkelf-Build-Infrastructure
+          case "$PROJECT:$GITHUB_REPOSITORY" in
+            bittorrent:Darkelf-Labs/Darkelf-BitTorrent|shadow:Darkelf-Labs/Darkelf-Shadow-CE) ;;
+            *) exit 1 ;;
+          esac
+          api() { timeout 60 gh api -H 'X-GitHub-Api-Version: 2026-03-10' "$@"; }
+          test "$(api "repos/$infra" --jq .private)" = true
+          workflow_id="$(api "repos/$infra/actions/workflows/trusted-macos.yml" --jq .id)"
+          [[ "$workflow_id" =~ ^[0-9]+$ ]]
+          run="$(api --method POST "repos/$infra/actions/workflows/$workflow_id/dispatches" \
+            -f ref=main -f "inputs[project]=$PROJECT" -f "inputs[source_sha]=$GITHUB_SHA" \
+            -F return_run_details=true --jq .workflow_run_id)"
+          [[ "$run" =~ ^[0-9]+$ ]]
+          echo "Private run: $run (source $GITHUB_SHA)"
+          echo "Private validation run: $run; source: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          deadline=$((SECONDS + 10200))
+          while true; do
+            result="$(api "repos/$infra/actions/runs/$run")"
+            jq -e --argjson id "$workflow_id" --arg repo "$infra" \
+              '.workflow_id == $id and .event == "workflow_dispatch" and .head_branch == "main" and .repository.full_name == $repo and .head_repository.full_name == $repo' \
+              <<< "$result" >/dev/null
+            state="$(jq -r .status <<< "$result")"
+            if [[ "$state" == completed ]]; then
+              test "$(jq -r .conclusion <<< "$result")" = success || {
+                echo "Private run failed: $(jq -r .conclusion <<< "$result")"; exit 1;
+              }
+              break
+            fi
+            (( SECONDS < deadline )) || { echo "Private validation timed out."; exit 1; }
+            sleep 20
+          done
+          api "repos/$infra/actions/runs/$run/jobs?filter=latest&per_page=100" \
+            | jq -e 'any(.jobs[]; .name == "Trusted macOS ARM64 validation" and .status == "completed" and .conclusion == "success" and (.labels | index("darkelf-macos") != null))' >/dev/null
+          artifact="$PROJECT-macos-arm64-$GITHUB_SHA"
+          api "repos/$infra/actions/runs/$run/artifacts?per_page=100" \
+            | jq -e --arg name "$artifact" '[.artifacts[] | select(.name == $name and .expired == false)] | length == 1' >/dev/null
+          dest="$(mktemp -d "$RUNNER_TEMP/private-macos.XXXXXXXX")"
+          trap 'rm -rf -- "$dest"' EXIT
+          timeout 300 gh run download "$run" --repo "$infra" --name "$artifact" --dir "$dest"
+          # Treat all private artifacts as inert evidence; never run or publish them.
+          python3 - "$dest" "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$PROJECT" <<'PYTHON'
+          import hashlib
+          import re
+          import sys
+          from pathlib import Path
+
+          root, repo, sha, project = sys.argv[1:]
+          root = Path(root)
+          files = {p.name: p for p in root.iterdir()}
+          for p in files.values():
+              if not p.is_file() or p.is_symlink():
+                  raise SystemExit("Unexpected validation artifact type")
+          expected = {
+              "commit.txt": sha,
+              "repository.txt": repo,
+              "VALIDATION.txt": f"PASS: reviewed {repo}@{sha}; private validation only; no publication",
+          }
+          for name, value in expected.items():
+              if files[name].read_text().strip() != value:
+                  raise SystemExit("Private validation identity mismatch")
+          seen = set()
+          for line in files["SHA256SUMS"].read_text().splitlines():
+              match = re.fullmatch(r"([a-f0-9]{64}) [ *]([^/\\]+)", line)
+              if not match:
+                  raise SystemExit("Malformed validation checksum")
+              digest, name = match.groups()
+              if name in seen or name == "SHA256SUMS" or name not in files:
+                  raise SystemExit("Unexpected checksum entry")
+              with files[name].open("rb") as stream:
+                  actual = hashlib.file_digest(stream, "sha256").hexdigest()
+              if actual != digest:
+                  raise SystemExit("Private artifact checksum mismatch")
+              seen.add(name)
+          if seen != set(files) - {"SHA256SUMS"}:
+              raise SystemExit("Incomplete validation checksums")
+          if project == "bittorrent":
+              if not any(n.endswith(".dmg") for n in seen):
+                  raise SystemExit("Missing validated preview DMG")
+          else:
+              if sum(n.endswith(".whl") and "arm64" in n for n in seen) != 1:
+                  raise SystemExit("Missing validated ARM64 wheel")
+              if "native-security-reports.tar.gz" not in seen:
+                  raise SystemExit("Missing sanitizer reports")
+          print("Exact source identity and private artifact checksums verified.")
+          PYTHON
+          echo "Passed private macOS ARM64 validation for the exact public commit." >> "$GITHUB_STEP_SUMMARY"
+
+  full-macos:
+    name: Full Qt/libtorrent (macOS)
+    needs: private-macos-main
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Require verified private macOS validation for this commit
+        env:
+          PRIVATE_RESULT: ${{ needs.private-macos-main.result }}
+        run: test "$PRIVATE_RESULT" = success
+  core-macos-status:
+    name: Core tests (macos-15)
+    needs: full-macos
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require macOS validation
+        env:
+          MACOS_RESULT: ${{ needs.full-macos.result }}
+        run: test "$MACOS_RESULT" = success
