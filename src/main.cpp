@@ -72,7 +72,7 @@ static const QList<Provider> catalogs{
 };
 static lt::settings_pack engineSettings(bool strict, bool localDiscovery) {
     lt::settings_pack p;
-    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.4");
+    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.5");
     p.set_bool(lt::settings_pack::enable_upnp,false);
     p.set_bool(lt::settings_pack::enable_natpmp,false);
     p.set_bool(lt::settings_pack::enable_lsd,localDiscovery);
@@ -102,7 +102,7 @@ static bool https(const QUrl &u) {
 static QNetworkRequest request(const QUrl &url) {
     QNetworkRequest r(url);
     r.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
-    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.4");
+    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.5");
     r.setTransferTimeout(45000);
     return r;
 }
@@ -163,9 +163,6 @@ public:
         } else {
             QStyledItemDelegate::paint(p,opt,index);
         }
-        p->setRenderHint(QPainter::Antialiasing,false);
-        p->setPen(QColor("#42354e"));
-        p->drawLine(opt.rect.bottomLeft(),opt.rect.bottomRight());
         p->restore();
     }
 };
@@ -264,11 +261,12 @@ static QTableWidget *table(const QStringList &columns) {
     t->setAlternatingRowColors(true);
     t->verticalHeader()->hide();
     t->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    // Compact single-line rows; horizontal separators are painted by the delegate.
+    // Compact single-line rows; Qt paints the table grid.
     t->setItemDelegate(new DarkelfDownloadRowDelegate(t));
     t->setWordWrap(false);
     t->setTextElideMode(Qt::ElideMiddle);
-    t->setShowGrid(false);
+    t->setShowGrid(true);
+    t->setGridStyle(Qt::SolidLine);
     t->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     t->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     t->verticalHeader()->setDefaultSectionSize(qMax(30,t->fontMetrics().height()+12));
@@ -1038,8 +1036,8 @@ class Window final : public QMainWindow {
         if(mode=="arxiv")p.lastArxiv=QDateTime::currentMSecsSinceEpoch();
         auto req=request(url);req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::SameOriginRedirectPolicy);
         if(url.host()=="commons.wikimedia.org"){
-            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.4 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
-            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.4 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.5 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.5 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
             req.setRawHeader("Accept","application/json");
         }
         req.setMaximumRedirectsAllowed(3);req.setTransferTimeout(attempt?30000:20000);
@@ -1637,7 +1635,7 @@ int main(int argc,char **argv) {
     QApplication app(argc,argv);
     app.setWindowIcon(QIcon(QStringLiteral(":/branding/application.png")));
     app.setApplicationName("Darkelf BitTorrent");app.setOrganizationName("Darkelf Labs");
-    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.4");
+    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.5");
     QApplication::setStyle("Fusion");
     const auto storage=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(storage);
     QLockFile lock(storage+"/instance.lock");if(!lock.tryLock(100)){QMessageBox::information(nullptr,"Darkelf BitTorrent","Another Darkelf instance is running.");return 1;}
@@ -1666,8 +1664,10 @@ int main(int argc,char **argv) {
         QTabBar::tab { background:#17121d;color:#cdb9df;border:1px solid #33283e;padding:9px 16px;margin-right:4px;border-top-left-radius:7px;border-top-right-radius:7px; }
         QTabBar::tab:selected { background:#382447;color:#f4e5ff;border-color:#9d67c2; }
         QTabBar::tab:hover { background:#2b1d37; }
-        QTableWidget { background:#111015;alternate-background-color:#16131b;border:1px solid #33283e;border-radius:8px;gridline-color:#211b28;selection-background-color:#4b2f61;selection-color:#fff; }
+        QTableWidget { background:#111015;alternate-background-color:#16131b;border:1px solid #33283e;border-radius:8px;gridline-color:#42354e;selection-background-color:#4b2f61;selection-color:#fff; }
         QHeaderView::section { background:#21182b;color:#d6b9f2;padding:9px;border:0;border-bottom:1px solid #493357; }
+        QHeaderView::section:horizontal { border-right:1px solid #42354e; }
+        QHeaderView::section:horizontal:last,QHeaderView::section:horizontal:only-one { border-right:0; }
         QTextEdit { background:#111015;border:1px solid #3a2c45;border-radius:7px;padding:8px; }
         QScrollBar:vertical { background:#151119;width:12px; }
         QScrollBar::handle:vertical { background:#74508e;border-radius:5px;min-height:28px; }

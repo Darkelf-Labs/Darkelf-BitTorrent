@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.5
+
+- Add vertical dividers between all table columns.
+- Add matching column-header separators.
+- Enable native Qt grid rendering across all tables.
+- Preserve accent colors, selection and adjustable columns.
+- Update application and network user-agent versions.
+- See [release notes](docs/releases/v0.1.5.md).
+
+
 ## 0.1.4
 
 - Repair macOS title-bar accent synchronization after fullscreen, minimize and restore.
