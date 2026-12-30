@@ -1,0 +1,87 @@
+name: Publish launcher to PyPI
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version without v (requires a published GitHub release with one launcher wheel)
+        required: true
+        type: string
+      sha256:
+        description: SHA-256 of the wheel from the trusted local build
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: pypi-launcher
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'Darkelf-Labs/Darkelf-BitTorrent' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Verify release and launcher wheel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          DIGEST: ${{ inputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          gh release view "v$VERSION" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease |
+            jq -e '.isDraft == false and .isPrerelease == false'
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" \
+            -p "darkelf_bittorrent-$VERSION-*.whl" -D dist
+          python3 - <<'PY'
+          import hashlib, os, re, zipfile
+          from email.parser import BytesParser
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          wheel, = Path("dist").iterdir()
+          if not re.fullmatch(r"darkelf_bittorrent-" + re.escape(version) + r"-[\w.]+-[\w.]+-[\w.]+\.whl", wheel.name):
+              raise SystemExit("Unexpected wheel filename")
+          if hashlib.sha256(wheel.read_bytes()).hexdigest() != os.environ["DIGEST"]:
+              raise SystemExit("Wheel checksum mismatch")
+          with zipfile.ZipFile(wheel) as archive:
+              entry, = [n for n in archive.namelist() if n.endswith(".dist-info/METADATA")]
+              meta = BytesParser().parsebytes(archive.read(entry))
+              if meta["Name"].lower().replace("_", "-") != "darkelf-bittorrent" or meta["Version"] != version:
+                  raise SystemExit("Wrong package or version")
+          print("Verified", wheel.name)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: launcher-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: launcher-wheel
+          path: dist
+      - name: Confirm wheel digest before upload
+        env:
+          DIGEST: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          set -- dist/*
+          [[ "$#" == 1 && "$1" == *.whl ]]
+          echo "$DIGEST  $1" | sha256sum --check -
+      - name: Publish to PyPI with Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
