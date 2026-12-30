@@ -85,3 +85,5 @@ jobs:
           echo "$DIGEST  $1" | sha256sum --check -
       - name: Publish to PyPI with Trusted Publishing
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        with:
+          skip-existing: true
