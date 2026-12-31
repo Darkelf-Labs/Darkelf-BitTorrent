@@ -48,7 +48,7 @@ stapled and Gatekeeper-validated.
 4. Launch Darkelf BitTorrent from Applications.
 
 Python 3 is required only for optional compatible external search plugins.
-Kiwix Reader is a separate installation.
+The Apple Silicon release includes a ZIM reader. No separate Kiwix installation is required.
 
 ### Install from PyPI (Apple Silicon macOS)
 
@@ -77,11 +77,11 @@ may vary. Notarization does not guarantee the absence of vulnerabilities.
 
 Install missing dependencies only if needed:
 
-    brew install cmake qtbase libtorrent-rasterbar
+    brew install cmake qtbase libtorrent-rasterbar libzim
 
 Then:
 
-    bash build-macos.sh
+    DARKELF_ZIM_PREFIX="$(brew --prefix libzim)" bash build-macos.sh
 
 The resulting local application lives at
 `build/Darkelf BitTorrent.app`. It uses local Homebrew libraries, not a
@@ -124,7 +124,7 @@ All data tables feature accent-aware horizontal and vertical dividers, aligned c
 - Direct HTTPS downloads, streamed to the configured Downloads destination with collision-safe naming and
   atomic finalization; no background direct-download resume/cancel yet.
 - RSS/Atom discovery and reader, PDF/EPUB/comic URL downloads, authorized
-  direct video URLs, in-app Wikipedia article search and attributed text-only
+  direct video URLs, in-app Wikipedia article search and attributed offline
   PDF export, plus YouTube metadata search; no YouTube stream extraction.
 - Provider manager, search categories, explicit external-plugin registration,
   error status and execution log.
@@ -181,11 +181,15 @@ Linux Distributions opens directly into its official Debian/Ubuntu catalogue
 search. Offline Wikipedia offers two separate views:
 
 - **ZIM Archives**: search collections by language, topic or edition, download a
-  ZIM, and open the local file with the separately installed native Kiwix reader.
-- **Wikipedia Articles**: search the online article API by language and topic,
-  and save an attributed text-only PDF directly from Darkelf. The export does
-  not include images or reproduce the full web layout. No browser launch is
-  needed. Offline article search is performed by Kiwix inside a downloaded ZIM.
+  ZIM and double-click the completed download in reader-enabled builds.
+- **Wikipedia Articles**: choose any supported language, search online and
+  select an article. On macOS 11 or later, **Save full-page PDF** loads the
+  selected revision in a temporary WebKit session without launching Safari.
+  The PDF includes the rendered layout, loaded images and revision credits.
+  Scripts can run and fetch external resources. Long pages are split into
+  sections. Late images may be missing. Capture stops after 60 seconds,
+  240,000 points or 64 MB. Linux and Windows retain text PDF export.
+  Select Downloaded ZIMs to search saved archives in reader-enabled builds.
 
 ## Release Packaging
 
@@ -275,8 +279,15 @@ automatically subscribe users or contact publishers on startup.
 My subscriptions supports adding a custom HTTPS feed, unsubscribing, and
 reading one or all subscriptions. Articles searches titles and feed-provided
 summaries, displays plain-text previews and the source, and supports copying
-links or explicitly opening articles on their original site. Torrent enclosures
-can be queued by the user. No automatic downloads or full-site scraping.
+links. Select **Download PDF** or double-click an article to save it to your
+configured download folder. On macOS 11 or later, Darkelf uses a temporary
+WebKit session to render the linked HTTPS webpage as a PDF with long pages split into sections,
+including the layout and loaded images. Scripts run and the site can contact
+third-party servers. Safari cookies and logins are separate. Consent overlays
+may appear, and video, delayed images or infinite scrolling may be incomplete.
+Capture stops above 60,000 pixels or 64 MB. Other platforms export readable
+text. Direct PDFs retain their original content. Duplicate names are numbered.
+Use **Copy link** to visit the source manually. Torrent enclosures still queue as torrents.
 Search uses the currently delivered feed entries, not historical archives.
 RSS requests are queued at most four at a time and use the existing retry,
 size limits and cancellation logic. The 64 subscription limit prevents
@@ -364,3 +375,12 @@ libraries, including Qt 6 and libtorrent.
 - [Source availability](licensing/SOURCE_AVAILABILITY.md)
 - [LGPL library replacement](licensing/LGPL_RELINKING.md)
 - [License](LICENSE)
+
+## Reader-enabled distribution
+
+The combined macOS application and its PyPI distribution include libzim and
+Xapian under GPL-2.0-or-later, using the GPLv3 option. The combined work is
+distributed under GPLv3. Darkelf application source remains LGPL-3.0-only.
+See [source archives and build instructions](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/tag/v0.1.6)
+and the Licensing directory in the app. To rebuild with the reader, install
+the recorded dependencies and set DARKELF_ZIM_PREFIX to the libzim prefix.

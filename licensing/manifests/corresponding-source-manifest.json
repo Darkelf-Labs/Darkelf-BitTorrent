@@ -188,5 +188,35 @@
     "source_checksum_verified": true,
     "patch_review_required": false,
     "formula": "build-provenance/zstd/1.6.0/.brew/zstd.rb"
+  },
+  {
+    "package": "libzim",
+    "installed_version": "9.9.1",
+    "source_url": "https://github.com/openzim/libzim/archive/refs/tags/9.9.1.tar.gz",
+    "expected_sha256": "e93e04278e0816bfc0e3c88575a1ec226d8e85f14b338fb12d3558f2b07a2f2d",
+    "local_archive": "878dbbceba3170559fbf22843ef890b31849e809758d56408c3feba1adfd01f3--libzim-9.9.1.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/libzim/9.9.1/.brew/libzim.rb"
+  },
+  {
+    "package": "xapian",
+    "installed_version": "2.2.1",
+    "source_url": "https://oligarchy.co.uk/xapian/2.2.1/xapian-core-2.2.1.tar.xz",
+    "expected_sha256": "3e8bc925832ebb89e06dfb7f90af2be9ae08fe7c9e3f82601ddb9170557687f6",
+    "local_archive": "2bfa0311a6147e5d1aef1d5bcb3e10cb3a544ea5c1773c881ed0737ee75aac5e--xapian-core-2.2.1.tar.xz",
+    "source_checksum_verified": true,
+    "patch_review_required": true,
+    "formula": "build-provenance/xapian/2.2.1/.brew/xapian.rb"
+  },
+  {
+    "package": "xz",
+    "installed_version": "5.8.5",
+    "source_url": "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.gz",
+    "expected_sha256": "7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789",
+    "local_archive": "2c6eb4dbff238ba8aebabc389eb7ecc99372dcb7a8b832f3381c756e10899bf8--xz-5.8.5.tar.gz",
+    "source_checksum_verified": true,
+    "patch_review_required": false,
+    "formula": "build-provenance/xz/5.8.5/.brew/xz.rb"
   }
 ]

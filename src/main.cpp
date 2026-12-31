@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 #include "catalog.hpp"
+#include "direct_history.hpp"
+#ifdef DARKELF_ZIM_READER
+#include "zim_reader.hpp"
+#endif
 #include "search_panels.hpp"
 #include "media_catalog.hpp"
 #include "rss_catalog.hpp"
+#include "rss_pdf.hpp"
+#ifdef Q_OS_MACOS
+#include "rss_webpage.hpp"
+#endif
 #include "rss_directory.hpp"
 #include "pdf_catalog.hpp"
 #include "nav_icons.hpp"
@@ -60,7 +68,7 @@ namespace lt = libtorrent;
 struct Transfer { lt::torrent_handle handle; QString source, folder; bool paused=false; };
 struct Provider { QString name, endpoint, kind; };
 static const QList<Provider> catalogs{
-    {"Kiwix — Wikipedia ZIM","https://download.kiwix.org/zim/wikipedia/","zim"},
+    {"Kiwix — Wikipedia ZIM","https://lb.download.kiwix.org/zim/wikipedia/","zim"},
     {"Debian — ARM64","https://cdimage.debian.org/debian-cd/current/arm64/bt-cd/","torrent"},
     {"Debian — AMD64","https://cdimage.debian.org/debian-cd/current/amd64/bt-cd/","torrent"},
     {"Debian — ARMHF","https://cdimage.debian.org/debian-cd/current/armhf/bt-cd/","torrent"},
@@ -72,7 +80,7 @@ static const QList<Provider> catalogs{
 };
 static lt::settings_pack engineSettings(bool strict, bool localDiscovery) {
     lt::settings_pack p;
-    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.5");
+    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.6");
     p.set_bool(lt::settings_pack::enable_upnp,false);
     p.set_bool(lt::settings_pack::enable_natpmp,false);
     p.set_bool(lt::settings_pack::enable_lsd,localDiscovery);
@@ -102,7 +110,7 @@ static bool https(const QUrl &u) {
 static QNetworkRequest request(const QUrl &url) {
     QNetworkRequest r(url);
     r.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
-    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.5");
+    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.6");
     r.setTransferTimeout(45000);
     return r;
 }
@@ -300,6 +308,91 @@ static void put(QTableWidget *t,int row,int column,const QString &value) {
     if(!item){ item=new QTableWidgetItem; t->setItem(row,column,item); }
     item->setText(value); item->setToolTip(value);
 }
+// Keep page IDs stable when regrouping the sidebar.
+class Sidebar final : public QListWidget {
+    enum { PageRole = Qt::UserRole+1 };
+    class Delegate final : public QStyledItemDelegate {
+    public:
+        using QStyledItemDelegate::QStyledItemDelegate;
+        QSize sizeHint(const QStyleOptionViewItem &opt,const QModelIndex &idx) const override {
+            const bool page=idx.data(PageRole).isValid();
+            return {0,page?qMax(36,opt.fontMetrics.height()+12):qMax(30,opt.fontMetrics.height()+8)};
+        }
+        void paint(QPainter *p,const QStyleOptionViewItem &opt,const QModelIndex &idx) const override {
+            if(idx.data(PageRole).isValid()){
+                QStyledItemDelegate::paint(p,opt,idx);
+                return;
+            }
+            p->save();
+            auto font=opt.font;
+            font.setPixelSize(11);
+            font.setWeight(QFont::DemiBold);
+            font.setLetterSpacing(QFont::AbsoluteSpacing,1.1);
+            p->setFont(font);
+            p->setPen(QColor("#ada5c2"));
+            p->drawText(opt.rect.adjusted(12,4,-4,0),Qt::AlignLeft|Qt::AlignVCenter,idx.data().toString());
+            p->restore();
+        }
+    };
+    QHash<int,QListWidgetItem*> byPage;
+public:
+    explicit Sidebar(const QString &accentId) {
+        setObjectName("navigation");
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+        setIconSize(QSize(20,20));
+        setTextElideMode(Qt::ElideRight);
+        setMouseTracking(true);
+        viewport()->setMouseTracking(true);
+        setItemDelegate(new Delegate(this));
+        setStyleSheet("QListWidget#navigation::item {padding:4px 10px;margin:1px 0;}");
+        using NI=darkelf::NavIcon;
+        auto section=[this](const QString &title){
+            auto *heading=new QListWidgetItem(title,this);
+            heading->setFlags(Qt::NoItemFlags);
+        };
+        auto link=[this](int page,const QString &title,NI icon){
+            auto *entry=new QListWidgetItem(title,this);
+            entry->setData(PageRole,page);
+            entry->setData(Qt::UserRole,static_cast<int>(icon));
+            entry->setToolTip(title);
+            byPage.insert(page,entry);
+        };
+        section("DOWNLOADS");
+        link(0,"Transfers",NI::Transfer);
+        link(4,"Direct Downloads",NI::Download);
+        section("TORRENTS");
+        link(1,"Torrent Search",NI::Search);
+        link(12,"Create Torrent",NI::Create);
+        link(5,"Search Providers",NI::Providers);
+        link(3,"Linux Distributions",NI::Disc);
+        section("LIBRARY & RESEARCH");
+        link(2,"Offline Wikipedia",NI::Globe);
+        link(8,"RSS Feeds",NI::Rss);
+        link(9,"Books and Comics",NI::Books);
+        link(10,"PDF Documents",NI::Pdf);
+        link(11,"Video and YouTube",NI::Video);
+        link(13,"OSINT Research",NI::Osint);
+        section("APPLICATION");
+        link(6,"Settings",NI::Settings);
+        link(7,"Execution Log",NI::Log);
+        link(14,"About",NI::Info);
+        updateIcons(accentId);
+    }
+    void updateIcons(const QString &id){
+        for(auto *entry:byPage)
+            entry->setIcon(darkelf::navIcon(static_cast<darkelf::NavIcon>(entry->data(Qt::UserRole).toInt()),
+                darkelf::accentInk(id),darkelf::accentTint(QColor("#100d15"),id)));
+    }
+    void selectPage(int page){
+        if(auto *entry=byPage.value(page))setCurrentItem(entry);
+    }
+    int pageAt(int row) const {
+        auto *entry=item(row);
+        return entry && entry->data(PageRole).isValid()?entry->data(PageRole).toInt():-1;
+    }
+};
+
 class Window final : public QMainWindow {
     QSettings settings;
     QString storage, folder, python;
@@ -323,7 +416,7 @@ class Window final : public QMainWindow {
     std::vector<Transfer> transfers;
     QNetworkAccessManager network{this};
     QStackedWidget *pages=nullptr;
-    QListWidget *nav=nullptr;
+    Sidebar *nav=nullptr;
     QScrollArea *appearanceScroll=nullptr;
 
     QTableWidget *queue=nullptr,*results=nullptr,*providers=nullptr,*jobs=nullptr;
@@ -380,7 +473,7 @@ class Window final : public QMainWindow {
         auto path=uniqueMetadata(); QSaveFile f(path);
         if(!f.open(QIODevice::WriteOnly)||f.write(data)!=data.size()||!f.commit()){log("Unable to store torrent metadata.");return false;}
         if(!addSource(path,folder)){QFile::remove(path);return false;}
-        pages->setCurrentIndex(0); nav->setCurrentRow(0); return true;
+        pages->setCurrentIndex(0); nav->selectPage(0); return true;
     }
     void addFile() {
         const auto paths=QFileDialog::getOpenFileNames(this,"Add torrent files",folder,"Torrent files (*.torrent)");
@@ -434,7 +527,7 @@ class Window final : public QMainWindow {
     }
     void addLink(const QString &input) {
         const QString s=input.trimmed();
-        if(s.startsWith("magnet:",Qt::CaseInsensitive)){if(addSource(s,folder)){nav->setCurrentRow(0);}return;}
+        if(s.startsWith("magnet:",Qt::CaseInsensitive)){if(addSource(s,folder)){nav->selectPage(0);}return;}
         QUrl u(s,QUrl::StrictMode);
         if(!https(u)){log("Use a magnet or HTTPS torrent metadata URL.");return;}
         auto *r=network.get(request(u)); auto body=std::make_shared<QByteArray>();
@@ -869,7 +962,7 @@ class Window final : public QMainWindow {
         searchButton->setText(active?"Stop":"Search");showSearchStatus();
         if(!active&&!skipped)searchStatus->setText(key=="rss"?"Add an RSS feed URL below to search subscriptions.":"No enabled provider selected or installed.");
     }
-    bool download(const QUrl &u,QString suggested={},bool showQueue=true,bool rejectHtml=false,bool requirePdf=false) {
+    bool download(const QUrl &u,QString suggested={},bool showQueue=true,bool rejectHtml=false,bool requirePdf=false,darkelf::searchui::TransferNotice notice={}) {
         if(rejectHtml&&(u.host()=="youtu.be"||u.host()=="youtube.com"||u.host().endsWith(".youtube.com"))){log("Use an authorized direct media file URL, not a YouTube viewing link.");return false;}
         if(!https(u)){directStatus->setText("Enter a valid HTTPS file URL.");log("Direct downloads require HTTPS.");return false;}
         if(suggested.isEmpty())suggested=u.fileName();
@@ -882,9 +975,11 @@ class Window final : public QMainWindow {
         auto f=std::make_shared<QSaveFile>(dest);
         if(!f->open(QIODevice::WriteOnly)){log(f->errorString());return false;}
         pendingDownloads.insert(dest);
-        int row=jobs->rowCount();jobs->insertRow(row);
-        put(jobs,row,0,QFileInfo(dest).fileName());put(jobs,row,1,"Connecting");put(jobs,row,2,"—");put(jobs,row,3,dest);
+        const int initial=jobs->rowCount();jobs->insertRow(initial);
+        const QPersistentModelIndex job(jobs->model()->index(initial,1));
+        put(jobs,initial,0,QFileInfo(dest).fileName());put(jobs,initial,1,"Connecting");put(jobs,initial,2,"—");put(jobs,initial,3,dest);
         auto *r=network.get(request(u));auto failed=std::make_shared<bool>(false);
+        darkelf::history::activeReplies.insert(dest,r);
         auto head=std::make_shared<QByteArray>();auto wrongPdf=std::make_shared<bool>(false);
         connect(r,&QNetworkReply::readyRead,this,[r,f,failed,requirePdf,head,wrongPdf]{
             auto b=r->readAll();
@@ -897,16 +992,26 @@ class Window final : public QMainWindow {
         struct RateSample { qint64 got=0,total=-1,previous=0; QElapsedTimer clock; };
         auto sample=std::make_shared<RateSample>();sample->clock.start();
         auto *rateTimer=new QTimer(r);rateTimer->start(1000);
-        put(jobs,row,4,"—");put(jobs,row,5,"—");
-        connect(r,&QNetworkReply::downloadProgress,this,[this,row,sample](qint64 got,qint64 total){
+        put(jobs,initial,4,"—");put(jobs,initial,5,"—");
+        connect(r,&QNetworkReply::downloadProgress,this,[this,job,sample,notice](qint64 got,qint64 total){
+            if(!job.isValid())return;
+            const int row=job.row();
             sample->got=got;sample->total=total;
+            if(notice && got>0){
+                const auto progress=total>0
+                    ? QString("%1% · %2 / %3").arg(qBound(0,int(100.0*got/total),100)).arg(fmt(got),fmt(total))
+                    : fmt(got)+" received";
+                notice(progress,false);
+            }
             put(jobs,row,1,"Downloading");put(jobs,row,2,fmt(got)+(total>0?" / "+fmt(total):""));
             if(auto *cell=jobs->item(row,2)) {
                 cell->setData(DarkelfDownloadRowDelegate::DownloadPercentRole,
                     total>0?QVariant(qBound(0.0,100.0*double(got)/double(total),100.0)):QVariant());
             }
         });
-        connect(rateTimer,&QTimer::timeout,this,[this,row,sample]{
+        connect(rateTimer,&QTimer::timeout,this,[this,job,sample]{
+            if(!job.isValid())return;
+            const int row=job.row();
             const auto ms=qMax<qint64>(1,sample->clock.restart());
             const auto delta=qMax<qint64>(0,sample->got-sample->previous);
             sample->previous=sample->got;
@@ -914,18 +1019,110 @@ class Window final : public QMainWindow {
             put(jobs,row,4,fmt(rate)+"/s");
             put(jobs,row,5,sample->total>sample->got?etaText(sample->total,sample->got,rate):"—");
         });
-        connect(r,&QNetworkReply::finished,this,[this,r,f,failed,row,dest,rejectHtml,requirePdf,head,wrongPdf,rateTimer]{
-            rateTimer->stop();put(jobs,row,4,"—");put(jobs,row,5,"—");
+        connect(r,&QNetworkReply::finished,this,[this,r,f,failed,job,dest,rejectHtml,requirePdf,head,wrongPdf,rateTimer,notice,suggested,u]{
+            rateTimer->stop();
             pendingDownloads.remove(dest);
+            darkelf::history::activeReplies.remove(dest);
+            if(!job.isValid()){f->cancelWriting();r->deleteLater();return;}
+            const int row=job.row();
+            put(jobs,row,4,"—");put(jobs,row,5,"—");
+            if(r->property("userCancelled").toBool()){
+                f->cancelWriting();put(jobs,row,1,"Cancelled");
+                if(notice)notice("Download cancelled",true);
+                r->deleteLater();return;
+            }
             auto b=r->readAll();if(f->write(b)!=b.size())*failed=true;
             if(requirePdf&&head->size()<5)*head+=b.left(5-head->size());
             const bool pdfOk=!requirePdf||(!*wrongPdf&&darkelf::pdf::signature(*head)&&r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()==200);
-            if(pdfOk&&!*failed&&r->error()==QNetworkReply::NoError&&https(r->url())&&(!rejectHtml||!r->header(QNetworkRequest::ContentTypeHeader).toString().contains("text/html",Qt::CaseInsensitive))&&f->commit()){put(jobs,row,1,"Complete");put(jobs,row,5,"Done");}
-            else{f->cancelWriting();put(jobs,row,1,"Failed");log(!pdfOk?"PDF download rejected: expected HTTP 200 and a PDF file header.":"Direct download failed: "+r->errorString()+" "+f->errorString());}
+            if(pdfOk&&!*failed&&r->error()==QNetworkReply::NoError&&https(r->url())&&(!rejectHtml||!r->header(QNetworkRequest::ContentTypeHeader).toString().contains("text/html",Qt::CaseInsensitive))&&f->commit()){
+                put(jobs,row,1,"Complete");put(jobs,row,5,"Done");
+                darkelf::actions::remember(u.toString(),dest);
+                jobs->item(row,1)->setData(darkelf::history::SavedFileRole,darkelf::history::snapshot(dest));
+#ifdef DARKELF_ZIM_READER
+                if(darkelf::offline::isZim(dest))darkelf::offline::remember(suggested,dest);
+#endif
+                if(notice)notice("Download complete",true);
+            }
+            else{f->cancelWriting();if(notice)notice("Download failed. Check the Execution Log.",true);put(jobs,row,1,"Failed");log(!pdfOk?"PDF download rejected: expected HTTP 200 and a PDF file header.":"Direct download failed: "+r->errorString()+" "+f->errorString());}
             r->deleteLater();
         });
-        if(showQueue)nav->setCurrentRow(4);directStatus->setText("Destination: "+folder);
+        if(showQueue)nav->selectPage(4);directStatus->setText("Destination: "+folder);
         return true;
+    }
+    bool articleBusy=false;
+    QLabel *articleProgress=nullptr;
+    void downloadArticle(QTableWidget *sourceTable=nullptr) {
+        if(!sourceTable)sourceTable=rssArticles;
+        auto *item=sourceTable->item(sourceTable->currentRow(),0);
+        if(!item)return;
+        if(item->data(Qt::UserRole+1).toString()!="rss-link"){chooseResult(sourceTable);return;}
+        if(articleBusy){log("An article download is already in progress.");return;}
+        const QUrl url(item->data(Qt::UserRole).toString(),QUrl::StrictMode);
+        if(!darkelf::rss::secure(url)){log("Article downloads require HTTPS.");return;}
+        const QString title=item->text(), feed=sourceTable->item(item->row(),2)->text(), dir=folder;
+        articleBusy=true;
+#ifdef Q_OS_MACOS
+        articleProgress->setText("Rendering full page…");
+        QPointer<Window> window(this);
+        darkelf::rss::captureWebpage(url,[window,url,title,feed,dir](QByteArray pdf,QString error,bool direct){
+            if(!window)return;
+            if(direct){window->downloadArticleData(url,title,feed,dir);return;}
+            window->finishArticle(dir,title,pdf,error,url);
+        });
+#else
+        downloadArticleData(url,title,feed,dir);
+#endif
+    }
+    void finishArticle(const QString &dir,const QString &title,const QByteArray &pdf,QString error,const QUrl &url) {
+        articleBusy=false;
+        const auto path=darkelf::rss::savePdf(dir,title,pdf,error);
+        darkelf::actions::remember(url.toString(),path);
+        articleProgress->setText(path.isEmpty()?"PDF download failed":"PDF saved");
+        articleProgress->setToolTip(path.isEmpty()?error:path);
+        log(path.isEmpty()?"Article PDF failed: "+error:"Saved article PDF: "+path);
+    }
+    void downloadArticleData(const QUrl &url,const QString &title,const QString &feed,const QString &dir) {
+        auto req=request(url);
+        req.setMaximumRedirectsAllowed(5);
+        req.setAttribute(QNetworkRequest::CookieLoadControlAttribute,QNetworkRequest::Manual);
+        req.setAttribute(QNetworkRequest::CookieSaveControlAttribute,QNetworkRequest::Manual);
+        req.setAttribute(QNetworkRequest::AuthenticationReuseAttribute,QNetworkRequest::Manual);
+        auto *reply=network.get(req);
+
+        articleProgress->setText("Downloading article…");
+        auto bytes=std::make_shared<QByteArray>();
+        auto drain=[reply,bytes] {
+            if(reply->property("tooLarge").toBool())return;
+            bytes->append(reply->readAll());
+            const int limit=darkelf::pdf::signature(*bytes)?darkelf::rss::maxPdfBytes:darkelf::rss::maxArticleBytes;
+            if(bytes->size()>limit){
+                reply->setProperty("tooLarge",true);
+                if(reply->isRunning())reply->abort();
+            }
+        };
+        reply->setReadBufferSize(128*1024);
+        QTimer::singleShot(90000,reply,[reply]{if(reply->isRunning())reply->abort();});
+        connect(reply,&QNetworkReply::readyRead,this,drain);
+        connect(reply,&QNetworkReply::finished,this,[this,reply,bytes,drain,title,feed,dir,url]{
+
+            reply->deleteLater();
+            if(reply->error()==QNetworkReply::NoError)drain();
+            QString error;
+            QByteArray pdf;
+            if(reply->property("tooLarge").toBool())error="Article exceeds the download limit.";
+            else if(reply->error()!=QNetworkReply::NoError)error=reply->errorString();
+            else if(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()!=200 ||
+                    !darkelf::rss::secure(reply->url()))error="Invalid article response.";
+            else {
+#ifdef Q_OS_MACOS
+                if(!darkelf::pdf::signature(*bytes))error="Expected a PDF from the publisher.";
+                else
+#endif
+                pdf=darkelf::rss::articlePdf(*bytes,reply->header(QNetworkRequest::ContentTypeHeader).toString(),
+                                              title,feed,reply->url(),error);
+            }
+            finishArticle(dir,title,pdf,error,url);
+        });
     }
     void chooseResult(QTableWidget *view=nullptr) {
         if(!view)view=results;
@@ -1036,8 +1233,8 @@ class Window final : public QMainWindow {
         if(mode=="arxiv")p.lastArxiv=QDateTime::currentMSecsSinceEpoch();
         auto req=request(url);req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::SameOriginRedirectPolicy);
         if(url.host()=="commons.wikimedia.org"){
-            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.5 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
-            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.5 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.6 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.6 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
             req.setRawHeader("Accept","application/json");
         }
         req.setMaximumRedirectsAllowed(3);req.setTransferTimeout(attempt?30000:20000);
@@ -1183,7 +1380,7 @@ class Window final : public QMainWindow {
         }else if(video){p.provider->addItem("Wikimedia Commons videos","commons");p.provider->addItem("YouTube search","youtube");}
         else{p.provider->addItem("Project Gutenberg","gut");p.provider->addItem("Internet Archive books","archive");p.provider->addItem("Internet Archive comics","archive");p.provider->addItem("Wikimedia Commons PDF","commons");}
         row->addWidget(p.provider,1);
-        if(!video&&!pdf)button("Torrent book providers",row,[this]{nav->setCurrentRow(1);scope->setCurrentIndex(scope->findData("external"));category->setCurrentIndex(category->findData("books"));});
+        if(!video&&!pdf)button("Torrent book providers",row,[this]{nav->selectPage(1);scope->setCurrentIndex(scope->findData("external"));category->setCurrentIndex(category->findData("books"));});
         p.more=button("Next page",row,[this,&p]{mediaSearch(p,true);});p.more->setEnabled(false);v->addLayout(row);
         if(video){
             p.key=new QLineEdit;p.key->setEchoMode(QLineEdit::Password);p.key->setPlaceholderText("YouTube Data API key — session only");
@@ -1195,7 +1392,7 @@ class Window final : public QMainWindow {
         darkelf::searchui::adjustable(p.table);
         p.table->setColumnWidth(1,pdf?140:170);p.table->setColumnWidth(2,pdf?80:95);p.table->setColumnWidth(3,pdf?135:175);p.table->setColumnWidth(4,pdf?125:145);v->addWidget(p.table,1);
         row=new QHBoxLayout;button("Copy source",row,[&p]{int i=p.table->currentRow();if(i>=0&&i<p.rows.size()){QApplication::clipboard()->setText(p.rows.at(i).source.toString());p.status->setText("Source URL copied.");}});
-        button("Download queue",row,[this]{nav->setCurrentRow(4);});row->addStretch();
+        button("Download queue",row,[this]{nav->selectPage(4);});row->addStretch();
         p.action=button("Download selected",row,[this,&p]{mediaAction(p);},true);p.action->setEnabled(false);v->addLayout(row);
         auto updateAction=[&p]{
             int i=p.table->currentRow();bool valid=i>=0&&i<p.rows.size();
@@ -1204,6 +1401,18 @@ class Window final : public QMainWindow {
             p.action->setEnabled(valid&&action!="view");
         };
         connect(p.table,&QTableWidget::itemSelectionChanged,this,updateAction);
+        darkelf::actions::bindRows(p.table,[this,&p](darkelf::actions::Menu &menu,int i){
+            if(i>=p.rows.size())return;
+            const auto &entry=p.rows.at(i);
+            menu.button(p.action);
+            menu.copy("Copy source",entry.source.toString());
+            if(entry.action=="download"){
+                menu.copy("Copy download link",entry.url.toString());
+                darkelf::actions::fileActions(menu,p.table,darkelf::actions::files.value(entry.url.toString()));
+            }
+            menu.add("Download queue",[this]{nav->selectPage(4);});
+            darkelf::actions::hideResult(menu,p.table,i);
+        });
         connect(p.table,&QTableWidget::cellDoubleClicked,this,[this,&p](int,int){mediaAction(p);});
         connect(p.query,&QLineEdit::returnPressed,this,[this,&p]{mediaSearch(p);});
         connect(p.provider,&QComboBox::currentIndexChanged,this,[this,&p,updateAction](int){
@@ -1221,6 +1430,20 @@ class Window final : public QMainWindow {
         auto *shell=new QVBoxLayout(central);shell->setContentsMargins(0,0,0,0);shell->setSpacing(0);
         auto *top=new QWidget;top->setObjectName("topbar");auto *tv=new QHBoxLayout(top);
         tv->setContentsMargins(20,12,20,12);tv->setSpacing(12);
+        // Load the embedded artwork directly, independently of the OS window icon.
+        QPixmap artwork(QStringLiteral(":/branding/application.png"));
+        if(artwork.isNull())artwork.load(QCoreApplication::applicationDirPath()+"/../Resources/darkelf-bittorrent.icns");
+        if(!artwork.isNull()){
+            QPixmap mark=artwork.scaled(80,80,Qt::KeepAspectRatio,Qt::SmoothTransformation);
+            mark.setDevicePixelRatio(2.0);
+            auto *headerLogo=new QLabel(top);
+            headerLogo->setObjectName("headerLogo");
+            headerLogo->setFixedSize(40,40);
+            headerLogo->setAlignment(Qt::AlignCenter);
+            headerLogo->setStyleSheet("background:transparent;border:none;padding:0;margin:0;");
+            headerLogo->setPixmap(mark);
+            tv->addWidget(headerLogo,0,Qt::AlignVCenter);
+        }else qWarning()<<"Unable to load Darkelf header artwork";
         auto *brand=new QLabel("Darkelf BitTorrent");brand->setObjectName("brand");tv->addWidget(brand);
         tv->addStretch();auto *openFolder=new QPushButton("Open Downloads");
         connect(openFolder,&QPushButton::clicked,this,[this]{QDesktopServices::openUrl(QUrl::fromLocalFile(folder));});tv->addWidget(openFolder);
@@ -1238,25 +1461,7 @@ class Window final : public QMainWindow {
         shell->addWidget(top);
         auto *body=new QWidget;auto *outer=new QHBoxLayout(body);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);shell->addWidget(body,1);
         auto *rail=new QWidget;rail->setObjectName("rail");rail->setFixedWidth(236);auto *rv=new QVBoxLayout(rail);rv->setContentsMargins(12,16,12,12);
-        nav=new QListWidget;nav->setObjectName("navigation");
-        nav->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        nav->setIconSize(QSize(20,20));nav->setTextElideMode(Qt::ElideRight);
-        nav->setUniformItemSizes(true);nav->setSpacing(1);
-        nav->setMouseTracking(true);nav->viewport()->setMouseTracking(true);
-        using NI=darkelf::NavIcon;
-        const QList<QPair<QString,NI>> links{
-            {"Transfers",NI::Transfer},{"Torrent Search",NI::Search},{"Offline Wikipedia",NI::Globe},
-            {"Linux Distributions",NI::Disc},{"Direct Downloads",NI::Download},{"Search Providers",NI::Providers},
-            {"Settings",NI::Settings},{"Execution Log",NI::Log},{"RSS Feeds",NI::Rss},
-            {"Books and Comics",NI::Books},{"PDF Documents",NI::Pdf},{"Video and YouTube",NI::Video},
-            {"Create Torrent",NI::Create},{"OSINT Research",NI::Osint},{"About",NI::Info}};
-        for(const auto &entry:links){
-            const auto accentId=settings.value("Appearance/Accent","violet").toString();
-            auto *item=new QListWidgetItem(darkelf::navIcon(entry.second,darkelf::accentInk(accentId),
-                darkelf::accentTint(QColor("#100d15"),accentId)),entry.first,nav);
-            item->setData(Qt::UserRole,static_cast<int>(entry.second));
-            item->setToolTip(entry.first);
-        }
+        nav=new Sidebar(settings.value("Appearance/Accent","violet").toString());
         rv->addWidget(nav,1);
         outer->addWidget(rail);pages=new QStackedWidget;outer->addWidget(pages,1);
         QVBoxLayout *v=nullptr;
@@ -1264,16 +1469,23 @@ class Window final : public QMainWindow {
         auto *actions=new QHBoxLayout;v->addLayout(actions);
         button("＋  Add torrent",actions,[this]{addFile();},true);
 
-        button("Resume",actions,[this]{pause(false);});button("Pause",actions,[this]{pause(true);});button("Remove from queue",actions,[this]{remove();})->setToolTip("Downloaded files are kept.");button("Create Torrent",actions,[this]{nav->setCurrentRow(12);});actions->addStretch();
+        button("Resume",actions,[this]{pause(false);});button("Pause",actions,[this]{pause(true);});button("Remove from queue",actions,[this]{remove();})->setToolTip("Downloaded files are kept.");button("Create Torrent",actions,[this]{nav->selectPage(12);});actions->addStretch();
         auto *linkRow=new QHBoxLayout;auto *linkInput=new QLineEdit;linkInput->setPlaceholderText("Magnet or HTTPS torrent metadata URL");linkRow->addWidget(linkInput,1);button("Add link",linkRow,[this,linkInput]{addLink(linkInput->text());},true);v->addLayout(linkRow);
         queue=table({"Name","Status","Progress","Size","Down","Up","Peers","ETA","Location"});v->addWidget(queue,1);
+        darkelf::actions::bindRows(queue,[this](darkelf::actions::Menu &menu,int i){
+            if(i>=int(transfers.size()))return;
+            const auto &x=transfers[size_t(i)];
+            menu.add(x.paused?"Resume":"Pause",[this,value=!x.paused]{pause(value);});
+            menu.copy("Copy download folder",x.folder);
+            menu.add("Remove from queue (keep files)",[this]{remove();});
+        });
         searchHeading=page("Torrent Search",&v)->findChild<QLabel*>("heading");
         auto *row=new QHBoxLayout;term=new QLineEdit;term->setPlaceholderText("Search for files or archives");row->addWidget(term,1);searchButton=button("Search",row,[this]{search();},true);v->addLayout(row);
         row=new QHBoxLayout;scope=new darkelf::ComboBox;row->addWidget(scope,1);category=new darkelf::ComboBox;
-        for(const QString &c:QStringList{"all","anime","books","games","movies","music","pictures","software","tv"})category->addItem(c=="all"?"All categories":c,c);row->addWidget(category);button("Manage providers",row,[this]{nav->setCurrentRow(5);});v->addLayout(row);
+        for(const QString &c:QStringList{"all","anime","books","games","movies","music","pictures","software","tv"})category->addItem(c=="all"?"All categories":c,c);row->addWidget(category);button("Manage providers",row,[this]{nav->selectPage(5);});v->addLayout(row);
         row=new QHBoxLayout;auto *searchFeed=new QLineEdit;searchFeed->setPlaceholderText("HTTPS RSS / Atom feed URL");row->addWidget(searchFeed,1);
         button("Add RSS feed",row,[this,searchFeed]{addFeed(searchFeed);});
-        button("Manage RSS",row,[this]{nav->setCurrentRow(8);});v->addLayout(row);
+        button("Manage RSS",row,[this]{nav->selectPage(8);});v->addLayout(row);
         includeRss=new QCheckBox("Include RSS feeds with general search (title match)");includeRss->setChecked(settings.value("includeRss",true).toBool());
         connect(includeRss,&QCheckBox::toggled,this,[this](bool value){settings.setValue("includeRss",value);});v->addWidget(includeRss);
         searchStatus=new QLabel("Search native providers immediately, or select an optional imported provider.");searchStatus->setWordWrap(true);v->addWidget(searchStatus);
@@ -1283,6 +1495,16 @@ class Window final : public QMainWindow {
         connect(results,&QTableWidget::itemSelectionChanged,this,[this,resultAction]{
             auto *item=results->item(results->currentRow(),0);resultAction->setEnabled(item!=nullptr);
             resultAction->setText(item&&item->data(Qt::UserRole+1).toString()=="rss-link"?"Copy article link":"Download selected");
+        });
+        darkelf::actions::bindRows(results,[this](darkelf::actions::Menu &menu,int i){
+            const auto *item=results->item(i,0);if(!item)return;
+            const auto url=item->data(Qt::UserRole).toString();
+            if(item->data(Qt::UserRole+1).toString()=="rss-link")
+                menu.add("Download PDF",[this]{downloadArticle(results);});
+            else menu.add("Download selected",[this]{chooseResult();});
+            menu.copy("Copy link",url);
+            darkelf::actions::fileActions(menu,results,darkelf::actions::files.value(QUrl(url).toString()));
+            darkelf::actions::hideResult(menu,results,i);
         });
         connect(results,&QTableWidget::cellDoubleClicked,this,[this](int,int){chooseResult();});connect(term,&QLineEdit::returnPressed,this,[this]{search();});
         // These two destinations use the same search engine but select dedicated catalogues.
@@ -1299,6 +1521,14 @@ class Window final : public QMainWindow {
         auto *archivesMode=new QPushButton("ZIM Archives");
         articlesMode->setObjectName("primary");
         wikiModes->addWidget(articlesMode);wikiModes->addWidget(archivesMode);wikiModes->addStretch();v->addLayout(wikiModes);
+#ifdef DARKELF_ZIM_READER
+        auto *localReader=new QPushButton("Downloaded ZIMs");
+        localReader->setToolTip("Read a local ZIM archive and search offline");
+        wikiModes->addWidget(localReader);
+        connect(localReader,&QPushButton::clicked,this,[this,wikiPage]{
+            darkelf::offline::showDownloads(wikiPage,folder);
+        });
+#endif
         auto *wikiViews=new QStackedWidget;v->addWidget(wikiViews,1);
         wikiViews->addWidget(new darkelf::searchui::WikiArticles([this]{return folder;}));
         QList<darkelf::searchui::Endpoint> zimSources,linuxSources;
@@ -1308,15 +1538,18 @@ class Window final : public QMainWindow {
             else if(p.kind=="torrent")linuxSources.append(endpoint);
         }
         auto *zimView=new QWidget;auto *zimLayout=new QVBoxLayout(zimView);zimLayout->setContentsMargins(0,0,0,0);
-        auto catalogueDownload=[this](QUrl url,QString name,QString kind){
-            if(kind=="zim")download(url,name,false,true);
-            else addLink(url.toString(QUrl::FullyEncoded));
+        auto catalogueDownload=[this](QUrl url,QString name,QString kind,darkelf::searchui::TransferNotice notice){
+            if(kind=="zim")return download(url,name,false,true,false,notice);
+            addLink(url.toString(QUrl::FullyEncoded));
+            return true;
         };
-        zimLayout->addWidget(new darkelf::searchui::CataloguePanel(zimSources,true,catalogueDownload),1);
-        auto *kiwixRow=new QHBoxLayout;
-        auto *kiwixStatus=new QLabel;kiwixStatus->setWordWrap(true);kiwixStatus->setTextFormat(Qt::PlainText);kiwixRow->addWidget(kiwixStatus,1);
-        button("Open local ZIM in Kiwix",kiwixRow,[this,wikiPage,kiwixStatus]{darkelf::searchui::openKiwix(wikiPage,kiwixStatus,folder);});
-        zimLayout->addLayout(kiwixRow);wikiViews->addWidget(zimView);
+        auto *zimPanel=new darkelf::searchui::CataloguePanel(zimSources,true,catalogueDownload);
+#ifdef DARKELF_ZIM_READER
+        zimPanel->setReader([this](QString name){return darkelf::offline::findLocal(folder,name);},
+                            [wikiPage](QString path){darkelf::offline::showReader(wikiPage,path);});
+#endif
+        zimLayout->addWidget(zimPanel,1);
+        wikiViews->addWidget(zimView);
         auto wikiMode=[wikiViews,articlesMode,archivesMode](int index){
             wikiViews->setCurrentIndex(index);
             articlesMode->setObjectName(index==0?"primary":"");
@@ -1328,7 +1561,20 @@ class Window final : public QMainWindow {
         page("Linux Distributions",&v);
         v->addWidget(new darkelf::searchui::CataloguePanel(linuxSources,false,catalogueDownload),1);
         page("Direct Downloads",&v);row=new QHBoxLayout;directUrl=new QLineEdit;directUrl->setPlaceholderText("HTTPS file URL (ZIM, PDF, EPUB, comics, video)");row->addWidget(directUrl,1);button("Save file",row,[this]{download(QUrl(directUrl->text().trimmed(),QUrl::StrictMode));},true);v->addLayout(row);
-        directStatus=new QLabel("Downloads save automatically to the destination in Settings.");v->addWidget(directStatus);jobs=table({"File","Status","Progress","Destination","Speed","ETA"});v->addWidget(jobs,1);
+        directStatus=new QLabel("Downloads save automatically to the destination in Settings.");auto *historyRow=new QHBoxLayout;
+        auto *clearFinished=new QPushButton("Clear finished");
+        historyRow->addWidget(directStatus,1);historyRow->addWidget(clearFinished);v->addLayout(historyRow);
+        jobs=table({"File","Status","Progress","Destination","Speed","ETA"});v->addWidget(jobs,1);
+        darkelf::history::attach(jobs,directStatus,clearFinished);
+#ifdef DARKELF_ZIM_READER
+        connect(jobs,&QTableWidget::cellDoubleClicked,this,[this](int row,int){
+            const auto *state=jobs->item(row,1);
+            const auto *dest=jobs->item(row,3);
+            if(!state || !dest || !darkelf::offline::isZim(dest->text()))return;
+            if(state->text()=="Complete")darkelf::offline::showReader(this,dest->text());
+            else directStatus->setText("Only completed ZIM downloads can be opened.");
+        });
+#endif
         page("Search Providers",&v);providers=table({"Provider","Implementation","Source","Status"});v->addWidget(providers,1);
         providerStatus=new QLabel("Native torrent catalogues are ready on first launch. Optional external providers run from local app storage; import only trusted scripts.");providerStatus->setWordWrap(true);v->addWidget(providerStatus);
         auto *pluginPath=new QLineEdit;pluginPath->setPlaceholderText("Optional existing plugin directory or .py file");v->addWidget(pluginPath);
@@ -1396,11 +1642,7 @@ class Window final : public QMainWindow {
                 darkelfWindowChrome(this,darkelf::chromeColor(id));
 #endif
                 darkelf::applyAccent(*qApp,id);
-                for(int j=0;j<nav->count();++j){
-                    auto *item=nav->item(j);
-                    item->setIcon(darkelf::navIcon(static_cast<darkelf::NavIcon>(item->data(Qt::UserRole).toInt()),
-                        darkelf::accentInk(id),darkelf::accentTint(QColor("#100d15"),id)));
-                }
+                nav->updateIcons(id);
 #ifdef Q_OS_MACOS
                 darkelfBtAppMenu_accent(darkelf::accentHex(id).toUtf8().constData());
 #endif
@@ -1481,6 +1723,7 @@ class Window final : public QMainWindow {
         connect(rssDirectory,&QTableWidget::itemSelectionChanged,this,selection);
         connect(rssFilter,&QLineEdit::textChanged,this,[this,selection]{refreshDirectory();selection();});
         connect(rssCategory,&QComboBox::currentIndexChanged,this,[this,selection]{refreshDirectory();selection();});
+        darkelf::actions::bindRows(rssDirectory,[=](darkelf::actions::Menu &m,int){m.button(preview);m.button(sub);m.button(copyFeed);});
         connect(rssDirectory,&QTableWidget::cellDoubleClicked,this,[this](int,int){auto url=selectedFeed(rssDirectory);if(!url.isEmpty())openFeeds(url);});
         auto *saved=new QWidget;auto *sv=new QVBoxLayout(saved);sv->setContentsMargins(12,12,12,12);sv->setSpacing(10);rssTabs->addTab(saved,"My subscriptions");
         auto *rssUrl=new QLineEdit;rssUrl->setPlaceholderText("Add another HTTPS RSS / Atom feed URL");
@@ -1495,6 +1738,9 @@ class Window final : public QMainWindow {
         sv->addLayout(row);
         auto savedSelection=[this,readSelected,removeFeed]{bool has=!selectedFeed(rssList).isEmpty();readSelected->setEnabled(has);removeFeed->setEnabled(has);};
         connect(rssList,&QTableWidget::itemSelectionChanged,this,savedSelection);
+        darkelf::actions::bindRows(rssList,[this,readSelected,removeFeed](darkelf::actions::Menu &m,int){
+            m.button(readSelected);m.copy("Copy feed URL",selectedFeed(rssList));m.button(removeFeed);
+        });
         connect(rssList,&QTableWidget::cellDoubleClicked,this,[this](int,int){auto url=selectedFeed(rssList);if(!url.isEmpty())openFeeds(url);});
         auto *articles=new QWidget;auto *av=new QVBoxLayout(articles);av->setContentsMargins(12,12,12,12);av->setSpacing(10);rssTabs->addTab(articles,"Articles");
         row=new QHBoxLayout;rssScope=new darkelf::ComboBox;rssScope->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);rssScope->setMinimumContentsLength(16);row->addWidget(rssScope,1);
@@ -1506,11 +1752,20 @@ class Window final : public QMainWindow {
         rssArticlePreview=new QTextEdit;rssArticlePreview->setReadOnly(true);rssArticlePreview->setPlaceholderText("Select an article to read its feed summary here.");rssArticlePreview->setMaximumHeight(120);av->addWidget(rssArticlePreview);
         row=new QHBoxLayout;
         auto *copyArticle=button("Copy link",row,[this]{auto *item=rssArticles->item(rssArticles->currentRow(),0);if(item)QApplication::clipboard()->setText(item->data(Qt::UserRole).toString());});
-        auto *articleAction=button("Open article",row,[this]{auto *item=rssArticles->item(rssArticles->currentRow(),0);if(!item)return;if(item->data(Qt::UserRole+1).toString()=="rss-link")QDesktopServices::openUrl(QUrl(item->data(Qt::UserRole).toString()));else chooseResult(rssArticles);},true);
+        auto *articleAction=button("Download PDF",row,[this]{downloadArticle();},true);
+        articleProgress=new QLabel;
+        row->addWidget(articleProgress);
+        darkelf::actions::bindRows(rssArticles,[this,articleAction,copyArticle](darkelf::actions::Menu &m,int row){
+            m.button(articleAction);m.button(copyArticle);
+            const auto key=QUrl(rssArticles->item(row,0)->data(Qt::UserRole).toString()).toString();
+            darkelf::actions::fileActions(m,rssArticles,darkelf::actions::files.value(key));
+            darkelf::actions::hideResult(m,rssArticles,row);
+        });
+        connect(rssArticles,&QTableWidget::cellDoubleClicked,this,[articleAction](int,int){articleAction->click();});
         row->addStretch();
         auto *savePreview=rssSavePreview=button("Subscribe to feed",row,[this]{subscribe(rssScope->currentData().toString());});
         av->addLayout(row);
-        auto articleSelection=[this,copyArticle,articleAction]{auto *item=rssArticles->item(rssArticles->currentRow(),0);copyArticle->setEnabled(item);articleAction->setEnabled(item);rssArticlePreview->setPlainText(item?item->text()+"\n\n"+item->data(Qt::UserRole+2).toString():QString());articleAction->setText(item&&item->data(Qt::UserRole+1).toString()=="torrent"?"Download torrent":"Open article");};
+        auto articleSelection=[this,copyArticle,articleAction]{auto *item=rssArticles->item(rssArticles->currentRow(),0);copyArticle->setEnabled(item);articleAction->setEnabled(item);rssArticlePreview->setPlainText(item?item->text()+"\n\n"+item->data(Qt::UserRole+2).toString():QString());articleAction->setText(item&&item->data(Qt::UserRole+1).toString()=="torrent"?"Download torrent":"Download PDF");};
         connect(rssArticles,&QTableWidget::itemSelectionChanged,this,articleSelection);
         connect(rssScope,&QComboBox::currentIndexChanged,this,[this,savePreview](int){if(active&&rssMode)stopSearch();rssArticles->setRowCount(0);rssStatus->setText("Search or refresh this feed to load articles.");auto url=rssScope->currentData().toString();savePreview->setEnabled(!url.isEmpty()&&!rssFeeds.contains(url));});
         connect(rssTabs,&QTabWidget::currentChanged,this,[this,savePreview](int){auto url=rssScope->currentData().toString();savePreview->setEnabled(!url.isEmpty()&&!rssFeeds.contains(url));});
@@ -1572,10 +1827,12 @@ class Window final : public QMainWindow {
         aboutCards->addStretch();
 
         darkelf::searchui::adjustable(results);
-        connect(nav,&QListWidget::currentRowChanged,this,[this](int index){
+        connect(nav,&QListWidget::currentRowChanged,this,[this](int row){
+            const int index=nav->pageAt(row);
+            if(index<0)return;
             pages->setCurrentIndex(index);
             if(index==1){if(active)stopSearch();rssMode=false;scope->setCurrentIndex(scope->findData("external"));category->setCurrentIndex(0);searchHeading->setText("Torrent Search");}
-        });nav->setCurrentRow(0);
+        });nav->selectPage(0);
     }
 public:
     void appMenuAction(int action) {
@@ -1585,7 +1842,7 @@ public:
             if(isMinimized())showNormal();
             else if(!isVisible())show();
             raise();activateWindow();
-            nav->setCurrentRow(action==2?6:14);
+            nav->selectPage(action==2?6:14);
             if(action==2)QTimer::singleShot(0,this,[this]{
                 if(appearanceScroll)appearanceScroll->verticalScrollBar()->setValue(0);
             });
@@ -1635,7 +1892,7 @@ int main(int argc,char **argv) {
     QApplication app(argc,argv);
     app.setWindowIcon(QIcon(QStringLiteral(":/branding/application.png")));
     app.setApplicationName("Darkelf BitTorrent");app.setOrganizationName("Darkelf Labs");
-    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.5");
+    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.6");
     QApplication::setStyle("Fusion");
     const auto storage=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(storage);
     QLockFile lock(storage+"/instance.lock");if(!lock.tryLock(100)){QMessageBox::information(nullptr,"Darkelf BitTorrent","Another Darkelf instance is running.");return 1;}
