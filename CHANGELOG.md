@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6
+
+- Bundle the offline ZIM reader in the Apple Silicon release.
+- Add grouped navigation, header artwork and download context menus.
+- Save long RSS and Wikipedia pages as paginated PDFs on macOS.
+- See [release notes](docs/releases/v0.1.6.md).
+
 ## 0.1.5
 
 - Add vertical dividers between all table columns.

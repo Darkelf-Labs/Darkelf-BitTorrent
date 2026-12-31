@@ -89,6 +89,8 @@ PY
   git clone --quiet --local --no-hardlinks "$ROOT" "$WORK/repo"
   git -C "$WORK/repo" checkout --quiet --detach "$COMMIT"
   cd "$WORK/repo"
+  export DARKELF_ZIM_PREFIX="$(brew --prefix libzim)"
+  test -f "$DARKELF_ZIM_PREFIX/include/zim/archive.h"
   QT="$(brew --prefix qtbase)"
   LT="$(brew --prefix libtorrent-rasterbar)"
   export PKG_CONFIG_PATH="$LT/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
@@ -305,6 +307,7 @@ ZIP_PY
   brew list --versions > "$OUT/installed-packages.txt"
   release_notes > "$OUT/RELEASE_NOTES.md"
   (cd "$OUT"; shasum -a 256 "$FILE" "$ZIP" source-*.tar.gz commit.txt installed-packages.txt RELEASE_NOTES.md app-notary.json dmg-notary.json > SHA256SUMS; shasum -a 256 -c SHA256SUMS)
+  bash packaging/package_reader.sh "$OUT" "$VERSION" "${DARKELF_SOURCES:-$HOME/Desktop/Darkelf-Licensing-Audit/sources}"
   ditto --rsrc "$OUT" "$DEST"
   (cd "$DEST"; shasum -a 256 -c SHA256SUMS)
   has_custom_icon "$DEST/$FILE"
@@ -344,7 +347,7 @@ PY
   if [[ "$VERSION" == *-alpha ]]; then options+=(--prerelease); fi
   gh release create "$TAG" --repo "$repo" --target "$COMMIT" \
     "${options[@]}" --title "Darkelf BitTorrent $VERSION" --notes-file "$DEST/RELEASE_NOTES.md" \
-    "$DEST/$FILE" "$DEST/$ZIP" "$DEST"/source-*.tar.gz "$DEST/commit.txt" \
+    "$DEST/$FILE" "$DEST/$ZIP" "$DEST"/*.whl "$DEST/Darkelf-BitTorrent-Third-Party-Source.tar.gz" "$DEST"/source-*.tar.gz "$DEST/commit.txt" \
     "$DEST/installed-packages.txt" "$DEST/SHA256SUMS" "$DEST/app-notary.json" \
     "$DEST/dmg-notary.json" "$DEST/RELEASE_NOTES.md"
   if [[ "$1" == draft ]]; then

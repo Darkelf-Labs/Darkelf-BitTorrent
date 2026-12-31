@@ -1,0 +1,9 @@
+{
+  "built_as_bottle": true,
+  "poured_from_bottle": true,
+  "compiler": "clang",
+  "arch": "arm64",
+  "runtime_dependencies": [],
+  "used_options": [],
+  "homebrew_version": "7.0.19-22-g9891bdc"
+}

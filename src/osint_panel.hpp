@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 #pragma once
+#include "download_menu.hpp"
 #include <QtWidgets>
 #include "combo_popup.hpp"
 #include <QtNetwork>
@@ -79,7 +80,7 @@ class OsintPanel final : public QWidget {
         QNetworkRequest req(url);
         req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
         req.setMaximumRedirectsAllowed(5);req.setTransferTimeout(20000);
-        req.setRawHeader("User-Agent","Darkelf BitTorrent/0.1.5");
+        req.setRawHeader("User-Agent","Darkelf BitTorrent/0.1.6");
         req.setRawHeader("Accept",kev?"application/json":"application/rdap+json, application/json");
         auto *r=network.get(req);reply=r;
         auto body=std::make_shared<QByteArray>();
@@ -179,6 +180,9 @@ public:
         connect(query,&QLineEdit::returnPressed,this,[this]{if(go->isEnabled())search();});
         connect(stop,&QPushButton::clicked,this,[this]{cancel();idle("Search stopped.");});
         connect(clear,&QPushButton::clicked,this,[this]{cancel();query->clear();results->setRowCount(0);idle("Results cleared.");});
+        darkelf::actions::bindRows(results,[this,copy](darkelf::actions::Menu &m,int row){
+            m.button(copy);darkelf::actions::hideResult(m,results,row);
+        });
         connect(copy,&QPushButton::clicked,this,[this]{const auto n=results->currentRow();if(n<0)return;QStringList fields;for(int c=0;c<3;++c)fields<<results->item(n,c)->text();QApplication::clipboard()->setText(fields.join(" · "));});
         connect(mode,&QComboBox::currentIndexChanged,this,[this](int){cancel();results->setRowCount(0);query->clear();const auto kind=mode->currentData().toString();query->setPlaceholderText(kind=="kev"?"CVE identifier, vendor or product":kind=="ip"?"8.8.8.8":"example.com");idle("Ready to search.");});
     }
