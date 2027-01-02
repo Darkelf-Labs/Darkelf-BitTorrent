@@ -1,3 +1,10 @@
+HISTORICAL VALIDATION RECORD
+The following record describes an earlier development candidate.
+It is retained for historical purposes and does not describe the current release.
+
+Current release validation:
+https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions
+
 Independent Darkelf BitTorrent source candidate 0.1.0-alpha
 
 PASSED: C++20 catalogue matching and filename-safety tests (g++ 14.2).

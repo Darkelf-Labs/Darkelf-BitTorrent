@@ -18,8 +18,8 @@ Always compare the fingerprint with the official fingerprint.
 ## Verify the macOS Installer
 
     gpg --verify \
-      Darkelf-BitTorrent-0.1.5-macOS-arm64.dmg.asc \
-      Darkelf-BitTorrent-0.1.5-macOS-arm64.dmg
+      Darkelf-BitTorrent-0.1.9-macOS-arm64.dmg.asc \
+      Darkelf-BitTorrent-0.1.9-macOS-arm64.dmg
 
 ## Verify Release Checksums
 
@@ -33,12 +33,12 @@ Always compare the fingerprint with the official fingerprint.
 
 ## Verify Apple Notarization
 
-    xcrun stapler validate Darkelf-BitTorrent-0.1.5-macOS-arm64.dmg
+    xcrun stapler validate Darkelf-BitTorrent-0.1.9-macOS-arm64.dmg
 
     spctl --assess --type open \
       --context context:primary-signature \
       --verbose=4 \
-      Darkelf-BitTorrent-0.1.5-macOS-arm64.dmg
+      Darkelf-BitTorrent-0.1.9-macOS-arm64.dmg
 
 ## Release Security
 

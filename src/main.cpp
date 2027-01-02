@@ -80,7 +80,7 @@ static const QList<Provider> catalogs{
 };
 static lt::settings_pack engineSettings(bool strict, bool localDiscovery) {
     lt::settings_pack p;
-    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.8");
+    p.set_str(lt::settings_pack::user_agent,"Darkelf BitTorrent/0.1.9");
     p.set_bool(lt::settings_pack::enable_upnp,false);
     p.set_bool(lt::settings_pack::enable_natpmp,false);
     p.set_bool(lt::settings_pack::enable_lsd,localDiscovery);
@@ -110,7 +110,7 @@ static bool https(const QUrl &u) {
 static QNetworkRequest request(const QUrl &url) {
     QNetworkRequest r(url);
     r.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
-    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.8");
+    r.setHeader(QNetworkRequest::UserAgentHeader,"Darkelf BitTorrent/0.1.9");
     r.setTransferTimeout(45000);
     return r;
 }
@@ -1235,8 +1235,8 @@ class Window final : public QMainWindow {
         if(mode=="arxiv")p.lastArxiv=QDateTime::currentMSecsSinceEpoch();
         auto req=request(url);req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::SameOriginRedirectPolicy);
         if(url.host()=="commons.wikimedia.org"){
-            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.8 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
-            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.8 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.9 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+            req.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.9 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
             req.setRawHeader("Accept","application/json");
         }
         req.setMaximumRedirectsAllowed(3);req.setTransferTimeout(attempt?30000:20000);
