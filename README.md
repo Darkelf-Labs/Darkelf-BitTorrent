@@ -11,7 +11,6 @@
 [![Release](https://img.shields.io/github/v/release/Darkelf-Labs/Darkelf-BitTorrent?color=8955ed)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/latest)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18927/badge)](https://www.bestpractices.dev/projects/18927)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Darkelf-Labs/Darkelf-BitTorrent/badge)](https://scorecard.dev/viewer/?uri=github.com/Darkelf-Labs/Darkelf-BitTorrent)
-[![PyPI](https://img.shields.io/pypi/v/darkelf-bittorrent?color=8955ed)](https://pypi.org/project/darkelf-bittorrent/)
 [![License](https://img.shields.io/badge/License-LGPL--3.0--only-8955ed)](LICENSE)
 [![Native CI](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/ci.yml/badge.svg)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/ci.yml)
 [![Windows CI](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/windows-native.yml/badge.svg)](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/actions/workflows/windows-native.yml)
@@ -50,15 +49,24 @@ stapled and Gatekeeper-validated.
 Python 3 is required only for optional compatible external search plugins.
 The Apple Silicon release includes a ZIM reader. No separate Kiwix installation is required.
 
-### Install from PyPI (Apple Silicon macOS)
+### Install with Homebrew (Apple Silicon macOS)
 
-    pipx install darkelf-bittorrent
-    darkelf-bittorrent
+Install using the official Darkelf Labs Homebrew tap:
 
-The PyPI launcher installs and verifies the packaged native app on first launch.
-Check the published package's supported macOS version before installing.
-PyPI packages are published separately from GitHub releases. Check the version
-shown on PyPI to determine which updates are available there.
+    brew tap darkelf-labs/tap
+    brew install --cask darkelf-bittorrent
+
+#### Upgrade
+
+    brew update
+    brew upgrade --cask darkelf-bittorrent
+
+#### Uninstall
+
+    brew uninstall --cask darkelf-bittorrent
+
+Homebrew installs the official Developer ID signed and Apple-notarized
+native macOS application with bundled Qt frameworks and native dependencies.
 
 ### Release verification
 
@@ -378,7 +386,7 @@ libraries, including Qt 6 and libtorrent.
 
 ## Reader-enabled distribution
 
-The combined macOS application and its PyPI distribution include libzim and
+The combined macOS application includes libzim and
 Xapian under GPL-2.0-or-later, using the GPLv3 option. The combined work is
 distributed under GPLv3. Darkelf application source remains LGPL-3.0-only.
 See [source archives and build instructions](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/tag/v0.1.7)
