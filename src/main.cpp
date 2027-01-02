@@ -468,10 +468,10 @@ class Window final : public QMainWindow {
             return true;
         } catch(const std::exception &e){appendLogMessage(QString::fromUtf8(e.what()));return false;}
     }
-    bool addBytes(const QByteArray &data) {
-        if(data.isEmpty()||data.size()>16*1024*1024) {appendLogMessage("Invalid torrent metadata size.");return false;}
+    bool addBytes(const QByteArray &torrentBytes) {
+        if(torrentBytes.isEmpty()||torrentBytes.size()>16*1024*1024) {appendLogMessage("Invalid torrent metadata size.");return false;}
         auto path=uniqueMetadata(); QSaveFile f(path);
-        if(!f.open(QIODevice::WriteOnly)||f.write(data)!=data.size()||!f.commit()){appendLogMessage("Unable to store torrent metadata.");return false;}
+        if(!f.open(QIODevice::WriteOnly)||f.write(torrentBytes)!=torrentBytes.size()||!f.commit()){appendLogMessage("Unable to store torrent metadata.");return false;}
         if(!addSource(path,folder)){QFile::remove(path);return false;}
         pages->setCurrentIndex(0); nav->selectPage(0); return true;
     }
@@ -800,10 +800,10 @@ class Window final : public QMainWindow {
                 if(count++>=12)break;
                 const auto archiveId=item.url.fileName();
                 ++active;
-                fetchSearch(item.url,4*1024*1024,p.name,id,[this,p,item,archiveId](const QByteArray &data,const QUrl &metadataUrl){
+                fetchSearch(item.url,4*1024*1024,p.name,id,[this,p,item,archiveId](const QByteArray &metadataBytes,const QUrl &metadataUrl){
                     if(!darkelf::media::httpsHost(metadataUrl,"archive.org"))return QString("Unexpected metadata host.");
                     QJsonParseError e;
-                    const auto metadata=QJsonDocument::fromJson(data,&e);
+                    const auto metadata=QJsonDocument::fromJson(metadataBytes,&e);
                     if(e.error!=QJsonParseError::NoError||!metadata.isObject())return QString("Invalid item metadata.");
                     const auto torrent=darkelf::media::archiveTorrentFile(metadata.object(),archiveId);
                     if(!torrent.isEmpty())appendResult(item.title,"—",p.name,torrent.toString(QUrl::FullyEncoded),"torrent",item.rights);
@@ -845,27 +845,27 @@ class Window final : public QMainWindow {
         QFile input(info.absoluteFilePath());
         constexpr qint64 limit=2*1024*1024;
         if(!input.open(QIODevice::ReadOnly)||input.size()>limit)return {};
-        const auto data=input.read(limit+1);
-        if(data.isEmpty()||data.size()>limit||input.error()!=QFileDevice::NoError||!input.atEnd())return {};
-        const auto digest=QString::fromLatin1(QCryptographicHash::hash(data,QCryptographicHash::Sha256).toHex());
+        const auto providerBytes=input.read(limit+1);
+        if(providerBytes.isEmpty()||providerBytes.size()>limit||input.error()!=QFileDevice::NoError||!input.atEnd())return {};
+        const auto digest=QString::fromLatin1(QCryptographicHash::hash(providerBytes,QCryptographicHash::Sha256).toHex());
         const auto dir=QDir(managedProviderRoot()).filePath(digest);
         if(!QDir().mkpath(dir))return {};
         const auto local=QDir(dir).filePath(info.fileName());
         if(QFileInfo::exists(local)){
             QFile existing(local);
-            if(!existing.open(QIODevice::ReadOnly)||existing.size()!=data.size()||existing.read(data.size()+1)!=data)return {};
+            if(!existing.open(QIODevice::ReadOnly)||existing.size()!=providerBytes.size()||existing.read(providerBytes.size()+1)!=providerBytes)return {};
             return local;
         }
         QSaveFile output(local);
-        if(!output.open(QIODevice::WriteOnly)||output.write(data)!=data.size()||!output.commit())return {};
+        if(!output.open(QIODevice::WriteOnly)||output.write(providerBytes)!=providerBytes.size()||!output.commit())return {};
         return local;
     }
     int migrateProviders() {
-        int failures=0;
+        int registrationFailures=0;
         for(auto &path:plugins){
             if(isManagedPlugin(path))continue;
             const auto local=copyProvider(path);
-            if(local.isEmpty()){++failures;continue;}
+            if(local.isEmpty()){++registrationFailures;continue;}
             if(disabledPlugins.removeAll(path)&&!disabledPlugins.contains(local))disabledPlugins.append(local);
             path=local;
         }
@@ -874,7 +874,7 @@ class Window final : public QMainWindow {
         settings.setValue("disabledPlugins",disabledPlugins);
         settings.setValue("managedProviderMigrationV1",true);
         settings.sync();
-        return failures;
+        return registrationFailures;
     }
     QString hostScript() const {
         auto dir=QCoreApplication::applicationDirPath();
@@ -886,24 +886,25 @@ class Window final : public QMainWindow {
         if(cooldown.value(path)<=QDateTime::currentSecsSinceEpoch()){cooldown.remove(path);providerIssue.remove(path);updateProviderRow(path);}
         ++active;
         auto *proc=new QProcess(this);processes.append(proc);
-        auto data=std::make_shared<QByteArray>();auto err=std::make_shared<QByteArray>();
+        auto outputBuffer=std::make_shared<QByteArray>();auto err=std::make_shared<QByteArray>();
         auto complete=std::make_shared<bool>(false);auto timedOut=std::make_shared<bool>(false);
-        auto consume=[this,path,id,data] {
-            while(data->contains('\n')){
-                auto line=data->left(data->indexOf('\n'));data->remove(0,line.size()+1);
+        auto consume=[this,path,id,outputBuffer] {
+            while(outputBuffer->contains('\n')){
+                auto line=outputBuffer->left(outputBuffer->indexOf('\n'));outputBuffer->remove(0,line.size()+1);
                 if(id!=generation)continue;
                 auto obj=QJsonDocument::fromJson(line).object();
                 auto link=obj.value("link").toString();
                 appendResult(obj.value("name").toString(),obj.value("size").toString(),QFileInfo(path).baseName(),link,"torrent");
             }
         };
-        connect(proc,&QProcess::readyReadStandardOutput,this,[proc,data,consume]{
-            *data+=proc->readAllStandardOutput();if(data->size()>4*1024*1024){proc->kill();return;}consume();
+        connect(proc,&QProcess::readyReadStandardOutput,this,[proc,outputBuffer,consume]{
+            *outputBuffer+=proc->readAllStandardOutput();if(outputBuffer->size()>4*1024*1024){proc->kill();return;}consume();
         });
         connect(proc,&QProcess::readyReadStandardError,this,[proc,err]{*err+=proc->readAllStandardError();if(err->size()>8192)*err=err->right(8192);});
-        auto done=[this,proc,data,err,consume,complete,id,path,timedOut](bool ok){
-            if(*complete)return;*complete=true;
-            *data+=proc->readAllStandardOutput(); if(data->size()<4*1024*1024)consume();
+        auto done=[this,proc,outputBuffer,err,consume,complete,id,path,timedOut](bool ok){
+            if(*complete)return;
+            *complete=true;
+            *outputBuffer+=proc->readAllStandardOutput(); if(outputBuffer->size()<4*1024*1024)consume();
             *err+=proc->readAllStandardError();
             if(id==generation){
                 QString code,message;
@@ -1046,7 +1047,8 @@ class Window final : public QMainWindow {
             else{f->cancelWriting();if(notice)notice("Download failed. Check the Execution Log.",true);put(jobs,row,1,"Failed");appendLogMessage(!pdfOk?"PDF download rejected: expected HTTP 200 and a PDF file header.":"Direct download failed: "+r->errorString()+" "+f->errorString());}
             r->deleteLater();
         });
-        if(showQueue)nav->selectPage(4);directStatus->setText("Destination: "+folder);
+        if(showQueue)nav->selectPage(4);
+        directStatus->setText("Destination: "+folder);
         return true;
     }
     bool articleBusy=false;
@@ -1482,7 +1484,8 @@ class Window final : public QMainWindow {
         searchHeading=page("Torrent Search",&v)->findChild<QLabel*>("heading");
         auto *row=new QHBoxLayout;term=new QLineEdit;term->setPlaceholderText("Search for files or archives");row->addWidget(term,1);searchButton=button("Search",row,[this]{search();},true);v->addLayout(row);
         row=new QHBoxLayout;scope=new darkelf::ComboBox;row->addWidget(scope,1);category=new darkelf::ComboBox;
-        for(const QString &c:QStringList{"all","anime","books","games","movies","music","pictures","software","tv"})category->addItem(c=="all"?"All categories":c,c);row->addWidget(category);button("Manage providers",row,[this]{nav->selectPage(5);});v->addLayout(row);
+        for(const QString &c:QStringList{"all","anime","books","games","movies","music","pictures","software","tv"})category->addItem(c=="all"?"All categories":c,c);
+        row->addWidget(category);button("Manage providers",row,[this]{nav->selectPage(5);});v->addLayout(row);
         row=new QHBoxLayout;auto *searchFeed=new QLineEdit;searchFeed->setPlaceholderText("HTTPS RSS / Atom feed URL");row->addWidget(searchFeed,1);
         button("Add RSS feed",row,[this,searchFeed]{addFeed(searchFeed);});
         button("Manage RSS",row,[this]{nav->selectPage(8);});v->addLayout(row);
@@ -1515,7 +1518,7 @@ class Window final : public QMainWindow {
             seen.clear();results->setRowCount(0);searchStatus->setText("Enter a search term or * to browse a catalogue.");
         });
         // DARKELF_DEDICATED_SEARCH_V1
-        auto *wikiPage=page("Offline Wikipedia",&v);
+        [[maybe_unused]] auto *wikiPage=page("Offline Wikipedia",&v);
         auto *wikiModes=new QHBoxLayout;
         auto *articlesMode=new QPushButton("Wikipedia Articles");
         auto *archivesMode=new QPushButton("ZIM Archives");
@@ -1710,7 +1713,8 @@ class Window final : public QMainWindow {
         row=new QHBoxLayout;rssFilter=new QLineEdit;rssFilter->setPlaceholderText("Find publishers, topics or feed links");rssFilter->setClearButtonEnabled(true);row->addWidget(rssFilter,1);
         rssCategory=new darkelf::ComboBox;rssCategory->addItem("All categories",QString());
         QStringList cats;for(const auto &entry:darkelf::rss::directory){const auto c=directoryText(entry.category);if(!cats.contains(c))cats.append(c);}cats.sort();
-        for(const auto &c:cats)rssCategory->addItem(c,c);row->addWidget(rssCategory);
+        for(const auto &c:cats)rssCategory->addItem(c,c);
+        row->addWidget(rssCategory);
         dv->addLayout(row);
         rssDirectory=table({"Feed","Category","Subscription"});rssDirectory->setColumnWidth(1,165);rssDirectory->setColumnWidth(2,120);dv->addWidget(rssDirectory,1);
         rssDirectoryStatus=new QLabel;dv->addWidget(rssDirectoryStatus);
@@ -1755,11 +1759,11 @@ class Window final : public QMainWindow {
         auto *articleAction=button("Download PDF",row,[this]{downloadArticle();},true);
         articleProgress=new QLabel;
         row->addWidget(articleProgress);
-        darkelf::actions::bindRows(rssArticles,[this,articleAction,copyArticle](darkelf::actions::Menu &m,int row){
+        darkelf::actions::bindRows(rssArticles,[this,articleAction,copyArticle](darkelf::actions::Menu &m,int articleRow){
             m.button(articleAction);m.button(copyArticle);
-            const auto key=QUrl(rssArticles->item(row,0)->data(Qt::UserRole).toString()).toString();
+            const auto key=QUrl(rssArticles->item(articleRow,0)->data(Qt::UserRole).toString()).toString();
             darkelf::actions::fileActions(m,rssArticles,darkelf::actions::files.value(key));
-            darkelf::actions::hideResult(m,rssArticles,row);
+            darkelf::actions::hideResult(m,rssArticles,articleRow);
         });
         connect(rssArticles,&QTableWidget::cellDoubleClicked,this,[articleAction](int,int){articleAction->click();});
         row->addStretch();
@@ -1827,8 +1831,8 @@ class Window final : public QMainWindow {
         aboutCards->addStretch();
 
         darkelf::searchui::adjustable(results);
-        connect(nav,&QListWidget::currentRowChanged,this,[this](int row){
-            const int index=nav->pageAt(row);
+        connect(nav,&QListWidget::currentRowChanged,this,[this](int navigationRow){
+            const int index=nav->pageAt(navigationRow);
             if(index<0)return;
             pages->setCurrentIndex(index);
             if(index==1){if(active)stopSearch();rssMode=false;scope->setCurrentIndex(scope->findData("external"));category->setCurrentIndex(0);searchHeading->setText("Torrent Search");}

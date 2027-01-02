@@ -323,7 +323,8 @@ class WikiArticles final:public QWidget {
             const auto c=object.value("continue").toObject();continuation=c.value("continue").toString();offset=c.value("sroffset").toInt();
             for(const auto &v:response){
                 const auto o=v.toObject();const auto title=o.value("title").toString();const auto pageId=o.value("pageid").toInteger();
-                if(title.isEmpty()||pageId<=0)continue;const int row=rows->rowCount();rows->insertRow(row);
+                if(title.isEmpty()||pageId<=0)continue;
+                const int row=rows->rowCount();rows->insertRow(row);
                 auto *item=cell(rows,row,0,title);item->setData(Qt::UserRole,QVariant::fromValue(pageId));
                 cell(rows,row,1,QString::number(o.value("wordcount").toInt()));cell(rows,row,2,o.value("timestamp").toString().left(10));cell(rows,row,3,"PDF");
             }
@@ -332,7 +333,8 @@ class WikiArticles final:public QWidget {
         },true);controls();
     }
     void save() {
-        if(busy())return;auto *item=rows->item(rows->currentRow(),0);if(!item)return;
+        if(busy())return;
+        auto *item=rows->item(rows->currentRow(),0);if(!item)return;
         const auto pageId=item->data(Qt::UserRole).toLongLong();const auto id=++revision;
 #ifdef Q_OS_MACOS
         const QString dir=destination();
@@ -372,7 +374,8 @@ class WikiArticles final:public QWidget {
         status->setText("Fetching article for text PDF…");searchButton->setText("Stop");
         pending=get(network,api({{"pageids",QString::number(pageId)},{"prop","extracts|info"},{"explaintext","1"}}),this,16*1024*1024,
             [this,id,pageId](QByteArray bytes,QString issue,QUrl){
-                if(id!=revision)return;pending.clear();searchButton->setText("Search");
+                if(id!=revision)return;
+                pending.clear();searchButton->setText("Search");
                 const auto o=jsonObject(bytes,issue);
                 if(!issue.isEmpty()){status->setText("PDF export: "+issue);controls();return;}
                 const auto pages=o.value("query").toObject().value("pages").toArray();
@@ -407,7 +410,8 @@ public:
         searchButton=new QPushButton("Search");primary(searchButton);line->addWidget(searchButton);layout->addLayout(line);
         line=new QHBoxLayout;language=new darkelf::ComboBox;
         const QList<QPair<QString,QString>> languages{{"English","en"},{"Vietnamese","vi"},{"Spanish","es"},{"French","fr"},{"German","de"},{"Chinese","zh"},{"Japanese","ja"},{"Portuguese","pt"},{"Arabic","ar"},{"Russian","ru"}};
-        for(const auto &l:languages)language->addItem(l.first,l.second);line->addWidget(language,1);
+        for(const auto &l:languages)language->addItem(l.first,l.second);
+        line->addWidget(language,1);
         nextButton=new QPushButton("Next page");nextButton->setEnabled(false);line->addWidget(nextButton);layout->addLayout(line);
         status=new QLabel("Search online, then save a text PDF for offline reading.");status->setTextFormat(Qt::PlainText);status->setWordWrap(true);layout->addWidget(status);
         rows=resultsTable({"Article","Words","Updated","Format"});layout->addWidget(rows,1);
