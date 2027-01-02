@@ -80,7 +80,7 @@ class OsintPanel final : public QWidget {
         QNetworkRequest req(url);
         req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::NoLessSafeRedirectPolicy);
         req.setMaximumRedirectsAllowed(5);req.setTransferTimeout(20000);
-        req.setRawHeader("User-Agent","Darkelf BitTorrent/0.1.6");
+        req.setRawHeader("User-Agent","Darkelf BitTorrent/0.1.7");
         req.setRawHeader("Accept",kev?"application/json":"application/rdap+json, application/json");
         auto *r=network.get(req);reply=r;
         auto body=std::make_shared<QByteArray>();

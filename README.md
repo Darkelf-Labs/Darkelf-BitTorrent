@@ -381,6 +381,6 @@ libraries, including Qt 6 and libtorrent.
 The combined macOS application and its PyPI distribution include libzim and
 Xapian under GPL-2.0-or-later, using the GPLv3 option. The combined work is
 distributed under GPLv3. Darkelf application source remains LGPL-3.0-only.
-See [source archives and build instructions](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/tag/v0.1.6)
+See [source archives and build instructions](https://github.com/Darkelf-Labs/Darkelf-BitTorrent/releases/tag/v0.1.7)
 and the Licensing directory in the app. To rebuild with the reader, install
 the recorded dependencies and set DARKELF_ZIM_PREFIX to the libzim prefix.

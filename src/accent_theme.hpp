@@ -55,12 +55,8 @@ inline QString accentHex(const QString &id) {
     return QString::fromLatin1(accentPreset(id).color);
 }
 inline QColor chromeColor(const QString &id) {
-    const QColor accent(accentHex(id));
-    const QColor base("#09090c");
-    const double weight=0.24;
-    return QColor::fromRgbF(float(base.redF()*(1-weight)+accent.redF()*weight),
-                            float(base.greenF()*(1-weight)+accent.greenF()*weight),
-                            float(base.blueF()*(1-weight)+accent.blueF()*weight));
+    Q_UNUSED(id);
+    return QColor(QStringLiteral("#000000"));
 }
 inline QString &accentBaseStyle() {
     static QString style;
