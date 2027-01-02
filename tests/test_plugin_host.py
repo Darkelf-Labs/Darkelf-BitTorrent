@@ -43,3 +43,21 @@ with patch.object(mod.urllib.request,"urlopen",side_effect=TimeoutError()) as pe
     else: raise AssertionError("Expected timeout")
     assert perform.call_count==1
 print("Provider retry and cooldown classification fixtures passed")
+
+
+# Verify default provider HTTPS security configuration.
+import ssl
+
+ctx = mod.provider_tls_context()
+
+assert ctx.check_hostname
+assert ctx.verify_mode == ssl.CERT_REQUIRED
+assert ctx.minimum_version >= ssl.TLSVersion.TLSv1_2
+
+assert all(
+    c["protocol"] == "TLSv1.3"
+    or c["name"].startswith("ECDHE-")
+    for c in ctx.get_ciphers()
+)
+
+print("Default provider TLS security tests passed")
