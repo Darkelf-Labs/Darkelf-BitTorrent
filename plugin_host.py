@@ -68,6 +68,13 @@ def emit(row):
         OUT.flush()
         COUNT += 1
 
+def provider_tls_context():
+    ctx = ssl.create_default_context()
+    if ctx.minimum_version < ssl.TLSVersion.TLSv1_2:
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    ctx.set_ciphers("ECDHE+AESGCM:ECDHE+CHACHA20")
+    return ctx
+
 def retrieve_url(url, custom_headers=None, request_data=None, ssl_context=None,
                  unescape_html_entities=True):
     if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
@@ -80,7 +87,7 @@ def retrieve_url(url, custom_headers=None, request_data=None, ssl_context=None,
         request_data = request_data.encode()
     req = urllib.request.Request(url, data=request_data, headers=headers)
     # Retain verified TLS; never silently downgrade to an unverified context.
-    context = ssl_context or ssl.create_default_context()
+    context = ssl_context or provider_tls_context()
     if context.verify_mode != ssl.CERT_REQUIRED or not context.check_hostname:
         raise ValueError("TLS verification must remain enabled")
     data, response_headers = read_response(req, context)
@@ -98,7 +105,7 @@ def download_file(url, referer=None, ssl_context=None):
     headers = {"User-Agent": "DarkelfBitTorrent/0.1"}
     if referer:
         headers["Referer"] = referer
-    context = ssl_context or ssl.create_default_context()
+    context = ssl_context or provider_tls_context()
     if context.verify_mode != ssl.CERT_REQUIRED or not context.check_hostname:
         raise ValueError("TLS verification must remain enabled")
     data, _ = read_response(urllib.request.Request(url, headers=headers), context)
