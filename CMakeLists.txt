@@ -5,6 +5,27 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 option(DARKELF_CORE_TESTS_ONLY "Build dependency-free tests only" OFF)
+
+# Strict compiler diagnostics for project source and tests.
+option(DARKELF_STRICT_WARNINGS "Enable strict compiler warnings" ON)
+
+if(DARKELF_STRICT_WARNINGS)
+  if(MSVC)
+    add_compile_options(
+      "$<$<COMPILE_LANGUAGE:CXX>:/W4>"
+    )
+  elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+    add_compile_options(
+      "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wall>"
+      "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wextra>"
+      "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wpedantic>"
+      "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wformat=2>"
+      "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wshadow>"
+      "$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Wnon-virtual-dtor>"
+    )
+  endif()
+endif()
+
 enable_testing()
 add_executable(catalog-tests tests/catalog_tests.cpp)
 target_include_directories(catalog-tests PRIVATE src)

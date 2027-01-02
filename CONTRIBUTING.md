@@ -1,5 +1,31 @@
 # Contributing
 
+## Compiler Warnings and Remediation
+
+The project enables strict compiler diagnostics by default on supported
+C++ toolchains using GCC, Clang, Apple Clang and MSVC.
+
+Contributors must review compiler warnings and static analysis findings
+associated with their changes before requesting review.
+
+- Correct actionable warnings before merging.
+- Investigate warnings involving memory safety, type conversions,
+  initialization, portability and undefined behavior.
+- Document false positives with a specific technical justification.
+- Keep any necessary suppression narrowly scoped.
+- Do not globally disable warnings to conceal defects.
+- Include regression tests for security-sensitive corrections.
+- Track unresolved findings with an explanation and remediation plan.
+
+Cppcheck runs in the security CI workflow. Reported findings cause
+the analysis step to fail unless specifically suppressed.
+
+Compiler diagnostics and static analysis reports must be reviewed
+during development and release preparation.
+
+## Contribution Guidelines
+
+
 Use an issue or focused pull request for proposed changes. Keep the application
 independent of qBittorrent and Jackett. Do not bundle third-party provider
 scripts or personal profiles. Preserve existing license notices and document
