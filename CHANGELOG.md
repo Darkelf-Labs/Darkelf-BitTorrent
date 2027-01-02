@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.9
+
+- Removed the explicit preference for legacy RC4 encryption.
+- Corrected native compiler diagnostics and portability issues.
+- Updated application and build version metadata.
+- Added a version-specific security review.
+- Published the signed and notarized Apple Silicon DMG.
+- See [release notes](docs/releases/v0.1.9.md).
+
+## 0.1.8
+
+- See [release notes](docs/releases/v0.1.8.md).
+
+
 ## 0.1.7
 
 - Unified pure black macOS window chrome and application header.

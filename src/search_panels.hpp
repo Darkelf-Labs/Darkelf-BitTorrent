@@ -77,7 +77,7 @@ inline void primary(QPushButton *b) { b->setProperty("primary",true);b->setObjec
 inline bool secure(const QUrl &u){ return u.isValid()&&u.scheme()=="https"&&!u.host().isEmpty()&&u.userInfo().isEmpty(); }
 inline QNetworkRequest req(const QUrl &u) {
     QNetworkRequest r(u);
-    r.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.7 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
+    r.setHeader(QNetworkRequest::UserAgentHeader,"DarkelfBitTorrent/0.1.9 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");
     r.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::SameOriginRedirectPolicy);
     r.setTransferTimeout(30000);r.setMaximumRedirectsAllowed(3);
     return r;
@@ -86,7 +86,7 @@ using Response=std::function<void(QByteArray,QString,QUrl)>;
 inline QNetworkReply *get(QNetworkAccessManager &network,const QUrl &url,QObject *owner,
                           qint64 limit,Response handler,bool json=false) {
     auto request=req(url);
-    if(json){request.setRawHeader("Accept","application/json");request.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.7 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");}
+    if(json){request.setRawHeader("Accept","application/json");request.setRawHeader("Api-User-Agent","DarkelfBitTorrent/0.1.9 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent)");}
     auto *r=network.get(request);
     auto bytes=std::make_shared<QByteArray>();auto issue=std::make_shared<QString>();
     auto read=[r,bytes,issue,limit]{
