@@ -123,12 +123,14 @@
 // exceeds the common 14,400 point reader limit. Keep the original scale.
 - (void)captureFrom:(CGFloat)top {
     if (!view) return;
-    CGFloat bottom = MIN(top + 12000, view.bounds.size.height);
+    const CGFloat captureLimit = top + 12000;
+    const CGFloat viewHeight = view.bounds.size.height;
+    CGFloat bottom = captureLimit < viewHeight ? captureLimit : viewHeight;
     WKPDFConfiguration *pdf = [WKPDFConfiguration new];
     pdf.rect = CGRectMake(0, top, view.bounds.size.width, bottom-top);
     [view createPDFWithConfiguration:pdf completionHandler:^(NSData *data,NSError *err) {
         if (!self->view) return;
-        if (err || !data.length) { [self fail:err.localizedDescription ?: @"PDF capture failed."]; return; }
+        if (err || !data.length) { [self fail:(err.localizedDescription ? err.localizedDescription : @"PDF capture failed.")]; return; }
         self->totalBytes += data.length;
         if (self->totalBytes > 64 * 1024 * 1024) { [self fail:@"Rendered PDF exceeds 64 MB."]; return; }
         if (top == 0 && bottom >= self->view.bounds.size.height) {

@@ -87,7 +87,7 @@ static lt::settings_pack engineSettings(bool strict, bool localDiscovery) {
     p.set_int(lt::settings_pack::in_enc_policy,strict?lt::settings_pack::pe_forced:lt::settings_pack::pe_enabled);
     p.set_int(lt::settings_pack::out_enc_policy,strict?lt::settings_pack::pe_forced:lt::settings_pack::pe_enabled);
     p.set_int(lt::settings_pack::allowed_enc_level,strict?lt::settings_pack::pe_rc4:lt::settings_pack::pe_both);
-    p.set_bool(lt::settings_pack::prefer_rc4,true);
+    p.set_bool(lt::settings_pack::prefer_rc4,false);
     return p;
 }
 static QString fmt(qint64 n) {
@@ -1898,7 +1898,7 @@ int main(int argc,char **argv) {
     QApplication app(argc,argv);
     app.setWindowIcon(QIcon(QStringLiteral(":/branding/application.png")));
     app.setApplicationName("Darkelf BitTorrent");app.setOrganizationName("Darkelf Labs");
-    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.8");
+    app.setOrganizationDomain("darkelflabs.org");app.setApplicationVersion("0.1.9");
     QApplication::setStyle("Fusion");
     const auto storage=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(storage);
     QLockFile lock(storage+"/instance.lock");if(!lock.tryLock(100)){QMessageBox::information(nullptr,"Darkelf BitTorrent","Another Darkelf instance is running.");return 1;}
