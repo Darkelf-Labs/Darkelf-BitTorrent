@@ -48,11 +48,13 @@ class ChromeController final : public QObject {
                     [note.name isEqualToString:NSWindowWillExitFullScreenNotification]) {
                     transitioning_ = true;
                     settled_.stop();
+                    refresh();
                     return;
                 }
                 if ([note.name isEqualToString:NSWindowDidEnterFullScreenNotification] ||
                     [note.name isEqualToString:NSWindowDidExitFullScreenNotification])
                     transitioning_ = false;
+                refresh();
                 schedule();
             }];
             [tokens_ addObject:token];
@@ -66,8 +68,22 @@ class ChromeController final : public QObject {
             NSView *view = reinterpret_cast<NSView *>(window_->effectiveWinId());
             NSWindow *native = view.window;
             observe(native);
-            if (!native || transitioning_ || window_->isFullScreen() ||
-                (native.styleMask & NSWindowStyleMaskFullScreen)) return;
+            if (!native) return;
+
+            if (transitioning_ || window_->isFullScreen() ||
+                (native.styleMask & NSWindowStyleMaskFullScreen)) {
+                [NSAnimationContext beginGrouping];
+                @try {
+                    [NSAnimationContext currentContext].duration = 0;
+                    [NSAnimationContext currentContext].allowsImplicitAnimation = NO;
+                    native.backgroundColor = [NSColor blackColor];
+                    native.titlebarAppearsTransparent = YES;
+                    [native.contentView.superview setNeedsDisplay:YES];
+                } @finally {
+                    [NSAnimationContext endGrouping];
+                }
+                return;
+            }
             // The color update must not animate or modify the frame. AppKit
             // owns native window geometry and Qt owns the client layout.
             NSColor *next = [NSColor colorWithSRGBRed:chrome_.redF()
@@ -106,7 +122,7 @@ class ChromeController final : public QObject {
         if (transitioning_) return;
         // One coalesced refresh after the native transition settles.
         repaintPending_ = true;
-        settled_.start(150);
+        settled_.start(0);
     }
 protected:
     bool eventFilter(QObject *watched,QEvent *event) override {
@@ -121,7 +137,7 @@ protected:
                 // A recreated NSWindow needs to be observed even if a
                 // transition notification from the old window was lost.
                 repaintPending_ = true;
-                settled_.start(150);
+                settled_.start(0);
                 break;
             default: break;
             }

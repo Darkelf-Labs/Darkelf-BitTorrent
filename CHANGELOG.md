@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7
+
+- Unified pure black macOS window chrome and application header.
+- Fixed fullscreen transition title-bar flicker.
+- Preserved native window controls and accent customization.
+- See [release notes](docs/releases/v0.1.7.md).
+
 ## 0.1.6
 
 - Bundle the offline ZIM reader in the Apple Silicon release.

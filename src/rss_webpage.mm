@@ -59,7 +59,7 @@
     config.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeAll;
     view = [[WKWebView alloc] initWithFrame:NSMakeRect(0,0,1280,900) configuration:config];
     view.navigationDelegate = self;
-    if (self.wikiHost) view.customUserAgent = @"DarkelfBitTorrent/0.1.6 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent) AppleWebKit/605.1.15";
+    if (self.wikiHost) view.customUserAgent = @"DarkelfBitTorrent/0.1.7 (https://github.com/Darkelf-Labs/Darkelf-BitTorrent) AppleWebKit/605.1.15";
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 60LL*NSEC_PER_SEC),dispatch_get_main_queue(),^{
         [self fail:@"Page capture timed out."];
     });
