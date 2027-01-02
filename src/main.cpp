@@ -87,7 +87,7 @@ static lt::settings_pack engineSettings(bool strict, bool localDiscovery) {
     p.set_int(lt::settings_pack::in_enc_policy,strict?lt::settings_pack::pe_forced:lt::settings_pack::pe_enabled);
     p.set_int(lt::settings_pack::out_enc_policy,strict?lt::settings_pack::pe_forced:lt::settings_pack::pe_enabled);
     p.set_int(lt::settings_pack::allowed_enc_level,strict?lt::settings_pack::pe_rc4:lt::settings_pack::pe_both);
-    p.set_bool(lt::settings_pack::prefer_rc4,true);
+    p.set_bool(lt::settings_pack::prefer_rc4,false);
     return p;
 }
 static QString fmt(qint64 n) {
