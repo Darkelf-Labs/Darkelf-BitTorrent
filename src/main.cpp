@@ -432,7 +432,7 @@ class Window final : public QMainWindow {
     quint64 generation=0;
     QSet<QString> seen;
     bool loading=false;
-    void log(const QString &s) {
+    void appendLogMessage(const QString &s) {
         if(logView && settings.value("sessionLogging",true).toBool()) logView->append(QDateTime::currentDateTime().toString("hh:mm:ss  ")+s.toHtmlEscaped());
         statusBar()->showMessage(s,8000);
     }
@@ -457,21 +457,21 @@ class Window final : public QMainWindow {
         try {
             if(source.startsWith("magnet:",Qt::CaseInsensitive)) p=lt::parse_magnet_uri(source.toStdString(),ec);
             else p=lt::load_torrent_file(source.toStdString());
-            if(ec){log("Cannot read torrent: "+QString::fromStdString(ec.message()));return false;}
+            if(ec){appendLogMessage("Cannot read torrent: "+QString::fromStdString(ec.message()));return false;}
             p.save_path=location.toStdString();
             p.flags &= ~lt::torrent_flags::auto_managed;
             if(paused)p.flags |= lt::torrent_flags::paused; else p.flags &= ~lt::torrent_flags::paused;
             p.flags |= lt::torrent_flags::duplicate_is_error;
             auto h=engine.add_torrent(std::move(p),ec);
-            if(ec || !h.is_valid()){log("Torrent not added: "+QString::fromStdString(ec.message()));return false;}
+            if(ec || !h.is_valid()){appendLogMessage("Torrent not added: "+QString::fromStdString(ec.message()));return false;}
             transfers.push_back({h,source,location,paused}); saveQueue(); refresh();
             return true;
-        } catch(const std::exception &e){log(QString::fromUtf8(e.what()));return false;}
+        } catch(const std::exception &e){appendLogMessage(QString::fromUtf8(e.what()));return false;}
     }
     bool addBytes(const QByteArray &data) {
-        if(data.isEmpty()||data.size()>16*1024*1024) {log("Invalid torrent metadata size.");return false;}
+        if(data.isEmpty()||data.size()>16*1024*1024) {appendLogMessage("Invalid torrent metadata size.");return false;}
         auto path=uniqueMetadata(); QSaveFile f(path);
-        if(!f.open(QIODevice::WriteOnly)||f.write(data)!=data.size()||!f.commit()){log("Unable to store torrent metadata.");return false;}
+        if(!f.open(QIODevice::WriteOnly)||f.write(data)!=data.size()||!f.commit()){appendLogMessage("Unable to store torrent metadata.");return false;}
         if(!addSource(path,folder)){QFile::remove(path);return false;}
         pages->setCurrentIndex(0); nav->selectPage(0); return true;
     }
@@ -479,23 +479,23 @@ class Window final : public QMainWindow {
         const auto paths=QFileDialog::getOpenFileNames(this,"Add torrent files",folder,"Torrent files (*.torrent)");
         for(const auto &p:paths) {
             QFile f(p);
-            if(f.size()>16*1024*1024 || !f.open(QIODevice::ReadOnly)){log("Cannot open "+p);continue;}
+            if(f.size()>16*1024*1024 || !f.open(QIODevice::ReadOnly)){appendLogMessage("Cannot open "+p);continue;}
             addBytes(f.readAll());
         }
     }
     void createTorrent(QString source,QString tracker,QString dest) {
         source=source.trimmed(); tracker=tracker.trimmed(); dest=dest.trimmed();
         const QFileInfo info(source);
-        if(!info.exists() || info.isSymLink() || info.fileName().isEmpty()){log("Select a normal file or folder.");return;}
+        if(!info.exists() || info.isSymLink() || info.fileName().isEmpty()){appendLogMessage("Select a normal file or folder.");return;}
         if(!tracker.isEmpty()){
             QUrl u(tracker,QUrl::StrictMode);
-            if(!u.isValid()||u.host().isEmpty()||!(u.scheme()=="https"||u.scheme()=="http"||u.scheme()=="udp")){log("Invalid tracker URL.");return;}
+            if(!u.isValid()||u.host().isEmpty()||!(u.scheme()=="https"||u.scheme()=="http"||u.scheme()=="udp")){appendLogMessage("Invalid tracker URL.");return;}
         }
         if(dest.isEmpty())dest=QDir(folder).filePath(info.fileName()+".torrent");
-        if(!QDir::isAbsolutePath(dest)){log("Enter an absolute output path.");return;}
+        if(!QDir::isAbsolutePath(dest)){appendLogMessage("Enter an absolute output path.");return;}
         if(!dest.endsWith(".torrent",Qt::CaseInsensitive))dest+=".torrent";
-        if(QFileInfo::exists(dest)){log("Metadata file already exists. Choose another destination.");return;}
-        if(QFileInfo(dest).absoluteFilePath()==info.absoluteFilePath() || (info.isDir()&&QFileInfo(dest).absoluteFilePath().startsWith(info.absoluteFilePath()+"/"))){log("Save metadata outside the file or folder being shared.");return;}
+        if(QFileInfo::exists(dest)){appendLogMessage("Metadata file already exists. Choose another destination.");return;}
+        if(QFileInfo(dest).absoluteFilePath()==info.absoluteFilePath() || (info.isDir()&&QFileInfo(dest).absoluteFilePath().startsWith(info.absoluteFilePath()+"/"))){appendLogMessage("Save metadata outside the file or folder being shared.");return;}
         auto outcome=std::make_shared<QString>();
         auto *thread=QThread::create([source,info,tracker,dest,outcome]{
             try {
@@ -522,14 +522,14 @@ class Window final : public QMainWindow {
             }catch(const std::exception &e){*outcome=QString::fromUtf8(e.what());}
         });
         thread->setParent(this);creators.append(thread);
-        connect(thread,&QThread::finished,this,[this,thread,outcome,dest]{creators.removeAll(thread);log(outcome->isEmpty()?"Created torrent: "+dest:"Torrent creation failed: "+*outcome);thread->deleteLater();});
-        log("Hashing selected content in background…");thread->start();
+        connect(thread,&QThread::finished,this,[this,thread,outcome,dest]{creators.removeAll(thread);appendLogMessage(outcome->isEmpty()?"Created torrent: "+dest:"Torrent creation failed: "+*outcome);thread->deleteLater();});
+        appendLogMessage("Hashing selected content in background…");thread->start();
     }
     void addLink(const QString &input) {
         const QString s=input.trimmed();
         if(s.startsWith("magnet:",Qt::CaseInsensitive)){if(addSource(s,folder)){nav->selectPage(0);}return;}
         QUrl u(s,QUrl::StrictMode);
-        if(!https(u)){log("Use a magnet or HTTPS torrent metadata URL.");return;}
+        if(!https(u)){appendLogMessage("Use a magnet or HTTPS torrent metadata URL.");return;}
         auto *r=network.get(request(u)); auto body=std::make_shared<QByteArray>();
         connect(r,&QNetworkReply::readyRead,this,[r,body]{
             *body+=r->readAll(); if(body->size()>16*1024*1024)r->abort();
@@ -537,7 +537,7 @@ class Window final : public QMainWindow {
         connect(r,&QNetworkReply::finished,this,[this,r,body]{
             *body+=r->readAll();
             if(r->error()==QNetworkReply::NoError && https(r->url()))addBytes(*body);
-            else log("Torrent URL failed: "+r->errorString());
+            else appendLogMessage("Torrent URL failed: "+r->errorString());
             r->deleteLater();
         });
     }
@@ -702,12 +702,12 @@ class Window final : public QMainWindow {
     }
     bool subscribe(const QString &value,bool quiet=false) {
         QUrl u(value.trimmed(),QUrl::StrictMode);
-        if(!https(u)||u.hasFragment()){if(!quiet)log("Enter an HTTPS RSS or Atom subscription URL (no fragment).");return false;}
+        if(!https(u)||u.hasFragment()){if(!quiet)appendLogMessage("Enter an HTTPS RSS or Atom subscription URL (no fragment).");return false;}
         const auto url=u.toString(QUrl::FullyEncoded);
-        if(rssFeeds.contains(url)){if(!quiet)log("This RSS feed is already registered.");return false;}
-        if(rssFeeds.size()>=64){if(!quiet)log("RSS subscription limit is 64.");return false;}
+        if(rssFeeds.contains(url)){if(!quiet)appendLogMessage("This RSS feed is already registered.");return false;}
+        if(rssFeeds.size()>=64){if(!quiet)appendLogMessage("RSS subscription limit is 64.");return false;}
         rssFeeds.append(url);
-        if(!quiet){settings.setValue("rssFeeds",rssFeeds);settings.sync();refreshFeedList();fillProviders();log("RSS feed added: "+feedLabel(url));}
+        if(!quiet){settings.setValue("rssFeeds",rssFeeds);settings.sync();refreshFeedList();fillProviders();appendLogMessage("RSS feed added: "+feedLabel(url));}
         return true;
     }
     void addFeed(QLineEdit *input) {
@@ -717,7 +717,7 @@ class Window final : public QMainWindow {
         int added=0;
         for(const auto &entry:darkelf::rss::directory)if(entry.starter&&subscribe(directoryText(entry.url),true))++added;
         settings.setValue("rssFeeds",rssFeeds);settings.sync();refreshFeedList();fillProviders();
-        log(QString("%1 recommended feeds added.").arg(added));
+        appendLogMessage(QString("%1 recommended feeds added.").arg(added));
     }
     void readFeeds() {
         if(active){if(rssMode){stopSearch();return;}stopSearch();}
@@ -780,13 +780,13 @@ class Window final : public QMainWindow {
     }
     void finishedSearch(quint64 id,bool ok,const QString &message={}) {
         if(id!=generation)return;
-        if(!ok){++failures;log(message);}
+        if(!ok){++failures;appendLogMessage(message);}
         if(active>0)--active;
         showSearchStatus();
     }
     void startArchiveTorrents(const Provider &p,const QString &query,quint64 id) {
         const auto url=darkelf::media::archiveTorrentQuery(query,category->currentData().toString());
-        if(!https(url)){++failures;log("Internet Archive: enter a title or *.");return;}
+        if(!https(url)){++failures;appendLogMessage("Internet Archive: enter a title or *.");return;}
         ++active;
         fetchSearch(url,2*1024*1024,p.name,id,[this,p,id](const QByteArray &bytes,const QUrl &base){
             if(!darkelf::media::httpsHost(base,"archive.org"))return QString("Unexpected archive response host.");
@@ -963,8 +963,8 @@ class Window final : public QMainWindow {
         if(!active&&!skipped)searchStatus->setText(key=="rss"?"Add an RSS feed URL below to search subscriptions.":"No enabled provider selected or installed.");
     }
     bool download(const QUrl &u,QString suggested={},bool showQueue=true,bool rejectHtml=false,bool requirePdf=false,darkelf::searchui::TransferNotice notice={}) {
-        if(rejectHtml&&(u.host()=="youtu.be"||u.host()=="youtube.com"||u.host().endsWith(".youtube.com"))){log("Use an authorized direct media file URL, not a YouTube viewing link.");return false;}
-        if(!https(u)){directStatus->setText("Enter a valid HTTPS file URL.");log("Direct downloads require HTTPS.");return false;}
+        if(rejectHtml&&(u.host()=="youtu.be"||u.host()=="youtube.com"||u.host().endsWith(".youtube.com"))){appendLogMessage("Use an authorized direct media file URL, not a YouTube viewing link.");return false;}
+        if(!https(u)){directStatus->setText("Enter a valid HTTPS file URL.");appendLogMessage("Direct downloads require HTTPS.");return false;}
         if(suggested.isEmpty())suggested=u.fileName();
         if(requirePdf)suggested=darkelf::pdf::pdfName(suggested.isEmpty()?u.fileName():suggested);
         if(!darkelf::safe_filename(suggested.toStdString()))suggested=requirePdf?"document.pdf":"download";
@@ -973,7 +973,7 @@ class Window final : public QMainWindow {
         for(int i=1;QFileInfo::exists(dest)||pendingDownloads.contains(dest);++i)
             dest=QDir(folder).filePath(file.completeBaseName()+" ("+QString::number(i)+")"+(file.suffix().isEmpty()?QString():QStringLiteral(".")+file.suffix()));
         auto f=std::make_shared<QSaveFile>(dest);
-        if(!f->open(QIODevice::WriteOnly)){log(f->errorString());return false;}
+        if(!f->open(QIODevice::WriteOnly)){appendLogMessage(f->errorString());return false;}
         pendingDownloads.insert(dest);
         const int initial=jobs->rowCount();jobs->insertRow(initial);
         const QPersistentModelIndex job(jobs->model()->index(initial,1));
@@ -1043,7 +1043,7 @@ class Window final : public QMainWindow {
 #endif
                 if(notice)notice("Download complete",true);
             }
-            else{f->cancelWriting();if(notice)notice("Download failed. Check the Execution Log.",true);put(jobs,row,1,"Failed");log(!pdfOk?"PDF download rejected: expected HTTP 200 and a PDF file header.":"Direct download failed: "+r->errorString()+" "+f->errorString());}
+            else{f->cancelWriting();if(notice)notice("Download failed. Check the Execution Log.",true);put(jobs,row,1,"Failed");appendLogMessage(!pdfOk?"PDF download rejected: expected HTTP 200 and a PDF file header.":"Direct download failed: "+r->errorString()+" "+f->errorString());}
             r->deleteLater();
         });
         if(showQueue)nav->selectPage(4);directStatus->setText("Destination: "+folder);
@@ -1056,9 +1056,9 @@ class Window final : public QMainWindow {
         auto *item=sourceTable->item(sourceTable->currentRow(),0);
         if(!item)return;
         if(item->data(Qt::UserRole+1).toString()!="rss-link"){chooseResult(sourceTable);return;}
-        if(articleBusy){log("An article download is already in progress.");return;}
+        if(articleBusy){appendLogMessage("An article download is already in progress.");return;}
         const QUrl url(item->data(Qt::UserRole).toString(),QUrl::StrictMode);
-        if(!darkelf::rss::secure(url)){log("Article downloads require HTTPS.");return;}
+        if(!darkelf::rss::secure(url)){appendLogMessage("Article downloads require HTTPS.");return;}
         const QString title=item->text(), feed=sourceTable->item(item->row(),2)->text(), dir=folder;
         articleBusy=true;
 #ifdef Q_OS_MACOS
@@ -1079,7 +1079,7 @@ class Window final : public QMainWindow {
         darkelf::actions::remember(url.toString(),path);
         articleProgress->setText(path.isEmpty()?"PDF download failed":"PDF saved");
         articleProgress->setToolTip(path.isEmpty()?error:path);
-        log(path.isEmpty()?"Article PDF failed: "+error:"Saved article PDF: "+path);
+        appendLogMessage(path.isEmpty()?"Article PDF failed: "+error:"Saved article PDF: "+path);
     }
     void downloadArticleData(const QUrl &url,const QString &title,const QString &feed,const QString &dir) {
         auto req=request(url);
@@ -1131,7 +1131,7 @@ class Window final : public QMainWindow {
         auto url=item->data(Qt::UserRole).toString();
         const auto kind=item->data(Qt::UserRole+1).toString();
         if(kind=="direct")download(QUrl(url),item->text());
-        else if(kind=="rss-link"){QApplication::clipboard()->setText(url);log("RSS article link copied; it is not a torrent file.");}
+        else if(kind=="rss-link"){QApplication::clipboard()->setText(url);appendLogMessage("RSS article link copied; it is not a torrent file.");}
         else addLink(url);
     }
     void fillProviders() {
@@ -1261,7 +1261,7 @@ class Window final : public QMainWindow {
                     mediaRequest(p,url,mode,archivePage,append,id,1);return;
                 }
                 const auto msg=url.host()+": "+networkIssue(reply,*oversized,*deadline);
-                p.status->setText(msg);log(msg);reply->deleteLater();return;
+                p.status->setText(msg);appendLogMessage(msg);reply->deleteLater();return;
             }
             Batch batch;
             if(mode=="arxiv"){
@@ -1285,7 +1285,7 @@ class Window final : public QMainWindow {
                         retry.setQuery(q);mediaRequest(p,retry,mode,archivePage,append,id,1);return;
                     }
                     const QString message=url.host()+": "+(detail.isEmpty()?QString("Invalid catalogue response."):detail);
-                    p.status->setText(message);log(message);return;
+                    p.status->setText(message);appendLogMessage(message);return;
                 }
                 if(mode=="gut")batch=gutenberg(doc.object());
                 else if(mode=="archive")batch=archiveItems(doc.object(),archivePage);
@@ -1597,7 +1597,7 @@ class Window final : public QMainWindow {
             int i=providers->currentRow()-catalogs.size();if(i>=0&&i<plugins.size()){
                 disabledPlugins.removeAll(plugins.at(i));plugins.removeAt(i);settings.setValue("disabledPlugins",disabledPlugins);settings.setValue("plugins",plugins);fillProviders();
             }
-        });button("Clear cooldowns",row,[this]{cooldown.clear();providerIssue.clear();fillProviders();log("Provider cooldowns cleared. Select a provider for a manual retry.");});row->addStretch();v->addLayout(row);fillProviders();
+        });button("Clear cooldowns",row,[this]{cooldown.clear();providerIssue.clear();fillProviders();appendLogMessage("Provider cooldowns cleared. Select a provider for a manual retry.");});row->addStretch();v->addLayout(row);fillProviders();
         page("Settings",&v);
         auto *settingsScroll=new QScrollArea;
         appearanceScroll=settingsScroll;
@@ -1652,11 +1652,11 @@ class Window final : public QMainWindow {
         form->addRow("Accent Color",accentPicker);
         form=darkelf::settingsForm(settingsCards,"Download Location");
         auto *path=new QLineEdit(folder);
-        row=new QHBoxLayout;row->addWidget(path,1);button("Apply",row,[this,path]{auto d=path->text().trimmed();if(QDir::isAbsolutePath(d)&&QDir().mkpath(d)&&QFileInfo(d).isWritable()){folder=d;settings.setValue("folder",d);log("Download folder: "+d);}else log("Enter a writable absolute folder path.");});form->addRow("Download folder",row);
+        row=new QHBoxLayout;row->addWidget(path,1);button("Apply",row,[this,path]{auto d=path->text().trimmed();if(QDir::isAbsolutePath(d)&&QDir().mkpath(d)&&QFileInfo(d).isWritable()){folder=d;settings.setValue("folder",d);appendLogMessage("Download folder: "+d);}else appendLogMessage("Enter a writable absolute folder path.");});form->addRow("Download folder",row);
         row=new QHBoxLayout;button("Use Downloads",row,[this,path]{
             const auto d=QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-            if(d.isEmpty()||!QDir().mkpath(d)){log("Cannot access the Downloads folder.");return;}
-            folder=d;path->setText(d);settings.setValue("folder",d);settings.sync();log("Download folder: "+d);
+            if(d.isEmpty()||!QDir().mkpath(d)){appendLogMessage("Cannot access the Downloads folder.");return;}
+            folder=d;path->setText(d);settings.setValue("folder",d);settings.sync();appendLogMessage("Download folder: "+d);
         });row->addStretch();form->addRow("Automatic destination",row);
         auto *downloadNote=darkelf::panelNote("New downloads use this folder automatically. Existing transfers retain their original location.");downloadNote->setWordWrap(true);form->addRow(downloadNote);
         form=darkelf::settingsForm(settingsCards,"Search Plugins");
@@ -1848,8 +1848,10 @@ public:
             });
         }
     }
-    Window() {
-        storage=QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);QDir().mkpath(storage+"/metadata");
+    Window()
+        : storage(QStandardPaths::writableLocation(
+              QStandardPaths::AppDataLocation)) {
+        QDir().mkpath(storage+"/metadata");
         folder=settings.value("folder",QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).toString();
         python=settings.value("python",QStandardPaths::findExecutable("python3")).toString();if(python.isEmpty())python="python3";
         plugins=settings.value("plugins").toStringList();plugins.removeIf([](const QString &p){return QFileInfo(p).baseName().contains("jackett",Qt::CaseInsensitive);});
@@ -1864,9 +1866,9 @@ public:
         for(auto entry:entries){auto o=entry.toObject();addSource(o.value("source").toString(),o.value("folder").toString(folder),o.value("paused").toBool());}
         loading=false;
         auto *timer=new QTimer(this);connect(timer,&QTimer::timeout,this,[this]{refresh();});timer->start(1000);
-        log("Native libtorrent session ready. Download folder: "+folder);
+        appendLogMessage("Native libtorrent session ready. Download folder: "+folder);
         int missingCopies=0;for(const auto &p:plugins)if(!isManagedPlugin(p))++missingCopies;
-        if(missingCopies)log(QString("%1 providers need a local copy. Use Search providers to retry.").arg(missingCopies));
+        if(missingCopies)appendLogMessage(QString("%1 providers need a local copy. Use Search providers to retry.").arg(missingCopies));
     }
     ~Window() override {
         ++generation;
